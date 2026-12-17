@@ -43,6 +43,7 @@ builder.Services.AddScoped<PaymentVerificationService>();
 builder.Services.AddScoped<MarketingUnitOfWork>();
 builder.Services.AddScoped<ApprovalService>();
 builder.Services.AddScoped<PostComposer>();
+builder.Services.AddScoped<InboxService>();
 builder.Services.AddScoped<AssetService>();
 builder.Services.AddScoped<CampaignService>();
 builder.Services.AddScoped<RoiCalculator>();
@@ -70,7 +71,10 @@ if (app.Environment.IsDevelopment())
     }
     await DbSeeder.SeedAsync(app.Services);
     if (builder.Configuration.GetValue("Demo:SeedMarketing", localDemo))
+    {
         await MarketingDemoSeeder.Seed(app.Services, app.Environment);
+        await CommerceDemoSeeder.Seed(app.Services);
+    }
 }
 else
 {
