@@ -1,0 +1,24 @@
+@model TrackingPage
+@{
+    Layout = null;
+    var token = (string)ViewData["Token"]!;
+    var reachedIndex = Model.Status switch { ShipmentStatus.Delivered => 3, ShipmentStatus.InTransit => 2, ShipmentStatus.PickedUp => 1, _ => Model.Events.Any(e => e.Status == ShipmentStatus.InTransit) ? 2 : Model.Events.Any(e => e.Status == ShipmentStatus.PickedUp) ? 1 : 0 };
+    string Label(ShipmentStatus s) => s switch { ShipmentStatus.Booked => "Order booked", ShipmentStatus.PickedUp => "Picked up", ShipmentStatus.InTransit => "On the way", ShipmentStatus.Delivered => "Delivered", ShipmentStatus.Returned => "Returned to shop", _ => "Cancelled" };
+}
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"/><meta name="viewport" content="width=device-width,initial-scale=1"/><meta name="robots" content="noindex,nofollow"/><meta name="referrer" content="no-referrer"/>
+<title>Track your order · @Model.ShopName</title><link rel="stylesheet" href="/css/marketing.css"/>
+<style>:root{--green:@Model.Accent}.track-head{display:flex;gap:14px;align-items:center}.track-head img{width:56px;height:56px;object-fit:contain;border-radius:12px;background:#fff}.track-head .initial{width:56px;height:56px;border-radius:12px;background:var(--green);color:#fff;display:grid;place-items:center;font-size:24px;font-weight:700}</style></head>
+<body><main style="max-width:720px;margin:0 auto">
+<div class="panel"><div class="track-head">@if (Model.LogoAssetId.HasValue) {<img src="/t/@token/logo" alt="@Model.ShopName logo"/>} else {<span class="initial">@(Model.ShopName.Length > 0 ? Model.ShopName[..1] : "#")</span>}<div><span class="eyebrow">ORDER TRACKING</span><h1 style="margin:4px 0">@Model.ShopName</h1></div></div></div>
+<div class="panel">
+<p class="muted">Hi @Model.CustomerName, here is the latest on order <strong>@Model.OrderNumber</strong>.</p>
+<h2 style="font-size:26px">@Label(Model.Status)</h2>
+<div class="steps">@for (var i = 0; i < TrackingService.Journey.Length; i++) {<span class="@(i <= reachedIndex && Model.Status is not (ShipmentStatus.Returned or ShipmentStatus.Cancelled) ? "done" : "")">@Label(TrackingService.Journey[i])</span>}@if (Model.Status is ShipmentStatus.Returned or ShipmentStatus.Cancelled) {<span class="bad">@Label(Model.Status)</span>}</div>
+@if (Model.CashToCollect > 0) {<div class="hint"><strong>Cash on delivery: BDT @Model.CashToCollect.ToString("N0")</strong><br/>Please keep this amount ready for the delivery person.</div>}
+<div class="grid two"><div><span class="metric-label">Courier</span><p>@Model.Courier<br/><span class="help">Consignment @Model.ConsignmentId</span></p></div><div><span class="metric-label">Delivering to</span><p>@Model.District</p></div></div>
+<h3>Items</h3>@foreach (var i in Model.Items) {<p>@i.Quantity × @i.Name</p>}
+</div>
+<div class="panel"><h2>Updates</h2><div class="timeline">@foreach (var e in Model.Events.OrderByDescending(e => e.OccurredAt)) {<p><strong>@Label(e.Status)</strong> · @BusinessTime.Local(e.OccurredAt).ToString("dd MMM yyyy, h:mm tt")@if (e.Description != null) {<br/><text>@e.Description</text>}</p>}</div><p class="help">Times are Bangladesh time.</p></div>
+<p class="help" style="text-align:center">Questions? Contact @Model.ShopName@(Model.ShopPhone != null ? " at " + Model.ShopPhone : "") and mention order @Model.OrderNumber.@if (Model.LinkExpiresAt.HasValue) {<br/><text>This link works until @BusinessTime.Local(Model.LinkExpiresAt.Value).ToString("dd MMM yyyy").</text>}</p>
+</main></body></html>

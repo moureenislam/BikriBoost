@@ -63,6 +63,17 @@ From a chat, **Create pending order** opens an order with the customer's name, B
 Connecting real pages needs Meta and WhatsApp credentials, so the local demo uses the **Message simulator**. It goes through the same ingest path as a webhook: a repeated message ID is stored once, a known phone number is matched to the existing customer, and channels are created on first contact.
 
 Implementation: `InboxService`, `InboxController`, `Views/Inbox`, `CommerceDemoSeeder`, `Feature1Tests`.
+### 10: Customer tracking portal
+
+Open **Customer tracking** (Owner, Moderator or Warehouse clerk). Choose a shipment and click **Generate tracking link**. The full link is shown once to copy into an SMS or chat; only its SHA-256 hash is stored. Generating a new link revokes the previous one, and any link can be revoked by hand.
+
+The customer opens `/t/{token}` without signing in. The page uses the shop's name, first brand-kit colour and approved logo. It shows the order number, a masked first name ("Nusrat J."), district, courier, consignment ID, items, cash to collect for COD orders, and the dated courier timeline in Bangladesh time. It never shows the full address or phone number. Responses are marked `no-store`, `noindex` and `no-referrer`. Invalid, revoked and expired links all show the same "not available" page, so the page reveals nothing about which links exist. A link stops working the configured number of days (default 14) after the parcel is delivered, returned or cancelled.
+
+Staff can add courier updates by hand for the demo. Status only moves forward (Booked → Picked up → In transit → Delivered, or Returned/Cancelled), and final states cannot change. Courier webhooks and polling would call the same `TrackingService.AddEvent`. Order status remains owned by Feature 5.
+
+Demo link: `http://localhost:5071/t/DemoTrackingLink_000000000000001`.
+
+Implementation: `TrackingService`, `TrackingController`, `Views/Tracking`, `CommerceDemoSeeder`, `Feature10Tests`.
 ### 17: Social post composer
 
 Open **Post composer**. Write a caption, choose Facebook and/or Instagram, select one or more brand-approved images, tag SKUs and optionally pick a campaign. The panel checks the post against each platform's saved rules as you type: caption length, hashtag count, number of images, and each image's aspect ratio (0.8:1 to 1.91:1 by default). Instagram also needs at least one image. A hashtag must contain a letter, so `#1` is not counted; Bangla hashtags are counted. The server repeats every check on save and refuses a post that breaks any rule.

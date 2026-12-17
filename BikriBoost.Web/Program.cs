@@ -44,6 +44,7 @@ builder.Services.AddScoped<MarketingUnitOfWork>();
 builder.Services.AddScoped<ApprovalService>();
 builder.Services.AddScoped<PostComposer>();
 builder.Services.AddScoped<InboxService>();
+builder.Services.AddScoped<TrackingService>();
 builder.Services.AddScoped<AssetService>();
 builder.Services.AddScoped<CampaignService>();
 builder.Services.AddScoped<RoiCalculator>();
