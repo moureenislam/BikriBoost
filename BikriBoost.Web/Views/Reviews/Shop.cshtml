@@ -1,0 +1,9 @@
+@model ShopReviews
+@{ Layout = null; string Stars(int n) => new string('★', n) + new string('☆', 5 - n); }
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"/><meta name="viewport" content="width=device-width,initial-scale=1"/><title>Reviews · @Model.ShopName</title><link rel="stylesheet" href="/css/marketing.css"/></head>
+<body><main style="max-width:760px;margin:0 auto">
+<div class="panel"><span class="eyebrow">CUSTOMER REVIEWS</span><h1 style="margin:6px 0">@Model.ShopName</h1><p class="muted">@(Model.Average.HasValue ? $"{Model.Average:0.0} out of 5 from {Model.Reviews.Count} verified purchase{(Model.Reviews.Count == 1 ? "" : "s")}" : "No reviews yet.")</p></div>
+@foreach (var r in Model.Reviews) {<div class="panel"><strong style="color:#e0a526;font-size:20px">@Stars(r.Rating)</strong><p style="white-space:pre-wrap">@r.Comment</p><span class="help">@r.CustomerDisplayName · ✓ Verified purchase · @BusinessTime.Local(r.CreatedAt).ToString("MMM yyyy")</span></div>}
+<p class="help" style="text-align:center">Only customers with a delivered order can leave a review. The shop approves reviews before they appear.</p>
+</main></body></html>

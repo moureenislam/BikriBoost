@@ -1,0 +1,26 @@
+@model ReviewIndex
+@{
+    ViewData["Title"] = "Verified reviews";
+    var approved = Model.Reviews.Where(r => r.Status == ReviewStatus.Approved).ToList();
+    var pending = Model.Reviews.Where(r => r.Status == ReviewStatus.Pending).ToList();
+    string Stars(int n) => new string('★', n) + new string('☆', 5 - n);
+}
+<div class="page-head"><div><span class="eyebrow">SECTION 02 / FEATURE 24</span><h1>Reviews people can trust.</h1><p class="muted">Only customers whose order was delivered can review, and you approve what is shown.</p></div><span class="tag">@(approved.Any() ? approved.Average(r => r.Rating).ToString("0.0") + " ★ from " + approved.Count : "No approved reviews")</span></div>
+<div class="grid three">
+<div class="panel"><span class="metric-label">Waiting for approval</span><div class="metric">@pending.Count</div></div>
+<div class="panel"><span class="metric-label">Approved</span><div class="metric">@approved.Count</div></div>
+<div class="panel"><span class="metric-label">Public page</span><p><a href="/shop/@Model.ShopSlug/reviews" target="_blank">/shop/@Model.ShopSlug/reviews →</a></p></div>
+</div>
+<div class="split">
+<div class="panel"><h2>To moderate</h2>
+@foreach (var r in pending) {<div style="border-bottom:1px solid var(--line);padding:10px 0"><strong>@Stars(r.Rating)</strong> · @r.CustomerDisplayName <span class="help">order @r.Order?.OrderNumber · @BusinessTime.Local(r.CreatedAt).ToString("dd MMM HH:mm")</span><p>@(r.Comment ?? "(no comment)")</p>
+@if (User.IsInRole("Owner")) {<div class="actions"><form asp-action="Moderate" method="post" data-ajax><input type="hidden" name="id" value="@r.Id"/><input type="hidden" name="approve" value="true"/><button class="primary">Approve</button></form><form asp-action="Moderate" method="post" data-ajax><input type="hidden" name="id" value="@r.Id"/><input type="hidden" name="approve" value="false"/><button>Reject</button></form></div>} else {<p class="help">Only the owner can approve or reject.</p>}</div>}
+@if (!pending.Any()) {<p class="empty">Nothing waiting.</p>}
+<h2 style="margin-top:20px">Moderated</h2>
+@foreach (var r in Model.Reviews.Where(r => r.Status != ReviewStatus.Pending).Take(30)) {<div class="row" style="justify-content:space-between;border-bottom:1px solid var(--line);padding:8px 0"><span>@Stars(r.Rating) · @r.CustomerDisplayName<br/><span class="help">@(r.Comment?.Length > 80 ? r.Comment[..80] + "…" : r.Comment)</span></span><span class="tag @(r.Status == ReviewStatus.Approved ? "Approved" : "Closed")">@r.Status</span>@if (r.CardImagePath != null) {<a href="/Reviews/Card/@r.Id">Download card</a>}</div>}
+</div>
+<div class="panel"><h2>Delivered orders</h2><p class="help">Invite a customer once their order is delivered. Each order can be reviewed once.</p>
+@foreach (var o in Model.Delivered) {Model.Invites.TryGetValue(o.Id, out var inv);<div class="row" style="justify-content:space-between;border-bottom:1px solid var(--line);padding:8px 0"><span><strong>@o.OrderNumber</strong> · @o.ShippingName<br/><span class="help">@(inv == null ? "Not invited" : inv.UsedAt != null ? "Reviewed" : inv.ExpiresAt <= DateTime.UtcNow ? "Invite expired" : "Invited, expires " + BusinessTime.Local(inv.ExpiresAt).ToString("dd MMM"))</span></span>@if (inv?.UsedAt == null) {<form asp-action="Invite" method="post" data-ajax><input type="hidden" name="orderId" value="@o.Id"/><button>@(inv == null ? "Invite" : "New link")</button></form>}</div>}
+@if (!Model.Delivered.Any()) {<p class="empty">No delivered orders yet.</p>}
+</div>
+</div>
