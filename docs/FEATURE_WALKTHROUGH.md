@@ -50,10 +50,21 @@ Notifications stay inside the app. Weekly performance spend is separate from the
 
 Implementation: `FatigueDetector`, `AlertsController`, `Views/Alerts`, `Feature23Tests`.
 
+## Section 3: Features 1, 10, 17, 25
+
+### 17: Social post composer
+
+Open **Post composer**. Write a caption, choose Facebook and/or Instagram, select one or more brand-approved images, tag SKUs and optionally pick a campaign. The panel checks the post against each platform's saved rules as you type: caption length, hashtag count, number of images, and each image's aspect ratio (0.8:1 to 1.91:1 by default). Instagram also needs at least one image. A hashtag must contain a letter, so `#1` is not counted; Bangla hashtags are counted. The server repeats every check on save and refuses a post that breaks any rule.
+
+Save as a draft to keep editing, or save and submit to send it to Feature 18 review. Images keep their order. Removing an image that already has a review note is blocked so annotation positions stay meaningful. Submitted posts can no longer be changed here.
+
+Platform limits live in the `PlatformRules` table, so they can be adjusted without code changes.
+
+Implementation: `PostComposer`, `ComposerController`, `Views/Composer`, `Feature17Tests`.
 ## Teammate integration points
 
 - Features 16/5 own inventory and order transitions. These features read stock and do not introduce a second stock editor or settlement path.
-- Feature 17 can create Post/PostMedia/PostTarget records and reuse the approval service. The draft form only supports Feature 18.
+- Feature 17 creates Post/PostMedia/PostTarget records and hands drafts to the Feature 18 approval service.
 - Features 2/3 can call `CampaignService.Attribute` before confirmation, enforcing the same merchant boundary.
 - Features 9/11 supply settlement, courier and return-loss data for ROI.
 - The existing four roles have no Manager role, so only Owner approves posts.

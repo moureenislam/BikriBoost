@@ -42,6 +42,7 @@ builder.Services.AddScoped<OrderLifecycleService>();
 builder.Services.AddScoped<PaymentVerificationService>();
 builder.Services.AddScoped<MarketingUnitOfWork>();
 builder.Services.AddScoped<ApprovalService>();
+builder.Services.AddScoped<PostComposer>();
 builder.Services.AddScoped<AssetService>();
 builder.Services.AddScoped<CampaignService>();
 builder.Services.AddScoped<RoiCalculator>();
