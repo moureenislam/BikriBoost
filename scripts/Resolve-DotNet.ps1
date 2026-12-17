@@ -3,6 +3,7 @@ $installedDotnet = Get-Command dotnet -ErrorAction SilentlyContinue
 $candidates = @(
     $(if ($installedDotnet) { $installedDotnet.Source })
     $(if ($env:LOCALAPPDATA) { Join-Path $env:LOCALAPPDATA 'BikriBoost/dotnet/dotnet.exe' })
+    (Join-Path $PSScriptRoot '../.tools/dotnet/dotnet.exe')
 )
 foreach ($candidate in $candidates) {
     if ($candidate -and (Test-Path -LiteralPath $candidate)) {
