@@ -83,6 +83,25 @@ Save as a draft to keep editing, or save and submit to send it to Feature 18 rev
 Platform limits live in the `PlatformRules` table, so they can be adjusted without code changes.
 
 Implementation: `PostComposer`, `ComposerController`, `Views/Composer`, `Feature17Tests`.
+### 25: AI business coach
+
+Open **Business coach** (any signed-in user; the profile belongs to the person, not the shop). Enter the product idea, starting budget, weekly hours, skills, devices, trade-licence status and coach language (Bangla or English). Fixed rules (version 1) then produce:
+
+- **Readiness verdict.** *Fix these first* if the budget is under BDT 5,000, there are under 5 hours a week, or no device is listed. *Start smaller* if the budget is under BDT 20,000 or there are under 10 hours. Otherwise *Ready to start*. The reasons are shown.
+- **Budget split** (stock / packaging / delivery reserve / boosting / branding): 50/8/12/20/10 for Ready, 60/8/12/15/5 for Start smaller, 70/10/15/5/0 for Fix first. Amounts are whole taka; rounding leftovers go to stock, so the lines always add up to the budget.
+- **Four-week roadmap** linked to BikriBoost features (products 16, brand kit 20, composer 17, calendar 19, inbox 1, campaigns 21 when there is an ad budget, tracking 10, ROI 22), plus a trade-licence step when needed. Steps can be ticked off.
+
+Saving the profile again recalculates the plan and keeps the chat. In **Ask the coach**, the AI receives the profile and plan and explains them. It is told not to change the verdict or the amounts. Each person can ask 30 questions a day. If no API key is configured, the call fails, or the reply is declined, the answer is a plan summary marked *plan summary* (`IsFallback`).
+
+The AI uses the Claude API (`claude-opus-5-5` by default, low effort, with server-side refusal fallback). To connect it, store the key in user secrets, never in `appsettings` or source:
+
+```powershell
+.\.tools\dotnet\dotnet.exe user-secrets set "Coach:ApiKey" "<your key>" --project .\BikriBoost.Web
+```
+
+`ANTHROPIC_API_KEY` in the environment also works. Optional settings: `Coach:Model`, and `Coach:Enabled=false` to turn the AI off. Restart the app after changing them.
+
+Implementation: `CoachRules`, `CoachService`, `ClaudeCoachModel`, `CoachController`, `Views/Coach`, `Feature25Tests`.
 ## Teammate integration points
 
 - Features 16/5 own inventory and order transitions. These features read stock and do not introduce a second stock editor or settlement path.
