@@ -8,6 +8,7 @@ namespace BikriBoost.Tests.Integration;
 public class MarketingWorkflowTests
 {
     [Theory]
+    [InlineData("/Composer")]
     [InlineData("/Approvals")]
     [InlineData("/Calendar")]
     [InlineData("/Assets")]

@@ -1,0 +1,63 @@
+@model ComposerIndex
+@{
+    ViewData["Title"] = "Post composer";
+    var p = Model.Editing;
+    var selectedAssets = p?.Media.Where(m => m.AssetId.HasValue).Select(m => m.AssetId!.Value).ToHashSet() ?? [];
+    var selectedPlatforms = p?.Targets.Select(t => t.Platform).ToHashSet() ?? [SocialPlatform.Facebook];
+    var selectedVariants = p?.TaggedVariants.Select(t => t.ProductVariantId).ToHashSet() ?? [];
+}
+<div class="page-head"><div><span class="eyebrow">SECTION 01 / FEATURE 17</span><h1>Write once. Fit every platform.</h1><p class="muted">Compose a post with images, platforms and products, and check it before review.</p></div><span class="tag">@Model.Drafts.Count drafts</span></div>
+<div class="split">
+<div class="panel">
+<h2>@(p == null ? "New post" : $"Editing draft #{p.Id}")</h2>
+<form id="composer" asp-action="Save" method="post" data-ajax>
+@if (p != null) { <input type="hidden" name="id" value="@p.Id"/> }
+<label>Caption<textarea id="caption" name="caption" required maxlength="@PostComposer.MaxCaption" rows="6" placeholder="What will your audience see? Hashtags like #NewSeason are counted per platform.">@p?.Caption</textarea></label>
+<p class="help" id="caption-stats">0 characters · 0 hashtags</p>
+<h3>Platforms</h3>
+<div class="row">@foreach (var r in Model.Rules) {<label class="check-card"><input type="checkbox" name="platforms" value="@r.Platform" checked="@selectedPlatforms.Contains(r.Platform)"/> <span><strong>@r.Platform</strong><br/><span class="help">@r.MaxCaptionLength.ToString("N0") chars · @r.MaxHashtags tags · @r.MaxMediaCount images · @r.MinAspectRatio.ToString("0.##")–@r.MaxAspectRatio.ToString("0.##"):1</span></span></label>}</div>
+<h3>Images <span class="help">(brand-approved assets only; order follows the grid)</span></h3>
+<div class="asset-grid compact">@foreach (var a in Model.Assets) {<label class="asset-card check-card"><input type="checkbox" name="assetIds" value="@a.Id" checked="@selectedAssets.Contains(a.Id)"/><img src="/Assets/File/@a.Id" alt="@a.Name" loading="lazy"/><span class="help">@a.Name · @a.Width×@a.Height</span></label>}</div>
+@if (!Model.Assets.Any()) {<p class="empty">No approved images yet. Upload one in <a href="/Assets">Assets & brand kit</a>, or write a text-only Facebook post.</p>}
+<div class="row">
+<label>Promoted SKUs<select name="variantIds" multiple size="4">@foreach (var v in Model.Variants) {<option value="@v.Id" selected="@selectedVariants.Contains(v.Id)">@v.Sku · @v.Product?.Name · @v.Available available@(v.IsLockedOut ? " · locked" : "")</option>}</select></label>
+<label>Campaign<select name="campaignId"><option value="">No campaign</option>@foreach (var c in Model.Campaigns) {<option value="@c.Id" selected="@(p?.CampaignId == c.Id)">@c.Name</option>}</select></label>
+</div>
+<div class="hint" id="checks" aria-live="polite">Checking against platform rules…</div>
+<div class="actions"><button name="submit" value="false">Save draft</button><button class="primary" name="submit" value="true">Save and submit for review</button>@if (p != null) {<a class="button" href="/Composer">New post</a>}</div>
+</form>
+</div>
+<div>
+<div class="panel"><h2>Preview</h2><div class="post-preview"><img id="preview-image" alt="" hidden/><p id="preview-caption" class="muted">Your caption appears here.</p></div></div>
+<div class="panel"><h2>Drafts</h2>@foreach (var d in Model.Drafts) {<p><a href="/Composer?id=@d.Id">#@d.Id · @(d.Caption.Length > 60 ? d.Caption[..60] + "…" : d.Caption)</a><br/><span class="help">@string.Join(", ", d.Targets.Select(t => t.Platform)) · @d.Media.Count images</span></p>}@if (!Model.Drafts.Any()) {<p class="empty">No drafts yet.</p>}<p class="help">Submitted posts continue in <a href="/Approvals">Post approvals</a>.</p></div>
+</div>
+</div>
+@section Scripts {
+<script>
+(() => {
+  const form = document.getElementById('composer'), caption = document.getElementById('caption'), checks = document.getElementById('checks');
+  const stats = document.getElementById('caption-stats'), pc = document.getElementById('preview-caption'), pi = document.getElementById('preview-image');
+  const tagPattern = /(?<![\p{L}\p{M}\p{N}_])#(?=[\p{M}\p{N}_]*\p{L})[\p{L}\p{M}\p{N}_]+/gu;
+  let timer;
+  function local() {
+    const text = caption.value; stats.textContent = `${text.length.toLocaleString()} characters · ${(text.match(tagPattern) || []).length} hashtags`;
+    pc.textContent = text || 'Your caption appears here.';
+    const first = form.querySelector('input[name=assetIds]:checked');
+    if (first) { pi.src = '/Assets/File/' + first.value; pi.hidden = false; } else pi.hidden = true;
+  }
+  async function remote() {
+    const data = new FormData(form); data.delete('variantIds'); data.delete('campaignId');
+    try {
+      const r = await fetch('/Composer/Check', { method: 'POST', body: data, headers: { 'X-Requested-With': 'fetch' } });
+      const issues = await r.json();
+      checks.innerHTML = '';
+      if (!issues.length) { checks.textContent = '✓ Ready for every selected platform.'; checks.classList.remove('error'); return; }
+      checks.classList.add('error');
+      issues.forEach(i => { const p = document.createElement('p'); p.textContent = (i.platform ? i.platform + ': ' : '') + i.message; checks.appendChild(p); });
+    } catch { checks.textContent = 'Rule check unavailable; the server checks again when you save.'; }
+  }
+  form.addEventListener('input', () => { local(); clearTimeout(timer); timer = setTimeout(remote, 350); });
+  local(); remote();
+})();
+</script>
+}
