@@ -1,0 +1,85 @@
+@model InboxIndex
+@{
+    ViewData["Title"] = "Unified inbox";
+    var s = Model.Selected;
+    var unread = Model.Conversations.Sum(c => c.Unread);
+    string Icon(ChannelType t) => t switch { ChannelType.WhatsApp => "WA", ChannelType.Instagram => "IG", ChannelType.FacebookComments => "FB·C", _ => "FB" };
+}
+<div class="page-head"><div><span class="eyebrow">SECTION 00 / FEATURE 1</span><h1>Every chat, one inbox.</h1><p class="muted">Messenger, Instagram, WhatsApp and Facebook comments for this shop, in one place.</p></div><span class="tag">@unread unread</span></div>
+<form method="get" class="row panel" style="padding:14px 18px">
+<label>Channel<select name="channel"><option value="">All channels</option>@foreach (var t in new[] { ChannelType.Messenger, ChannelType.Instagram, ChannelType.WhatsApp }) {<option value="@t" selected="@(Model.Channel == t)">@t</option>}</select></label>
+<label>Status<select name="status"><option value="">Any status</option>@foreach (var st in Enum.GetValues<ConversationStatus>()) {<option value="@st" selected="@(Model.Status == st)">@st</option>}</select></label>
+<label>Search<input name="q" value="@Model.Query" placeholder="Name or phone"/></label>
+<button>Filter</button>
+</form>
+<div class="inbox">
+<div class="panel conversation-list">
+<h2>Conversations</h2>
+@foreach (var c in Model.Conversations) {
+<a href="/Inbox?id=@c.Id&channel=@Model.Channel&status=@Model.Status&q=@Model.Query" class="@(s?.Id == c.Id ? "selected" : "")">@if (c.Unread > 0) {<span class="unread">@c.Unread</span>}<strong>@c.Customer</strong> <span class="tag">@Icon(c.Channel)</span><br/><span class="help">@(c.Preview?.Length > 50 ? c.Preview[..50] + "…" : c.Preview)</span><br/><span class="tag @c.Status">@c.Status</span> <span class="help">@BusinessTime.Local(c.LastMessageAt).ToString("dd MMM HH:mm")@(c.AssignedTo != null ? " · " + c.AssignedTo : "")</span></a>
+}
+@if (!Model.Conversations.Any()) {<p class="empty">No conversations match. Use the simulator below to receive a message.</p>}
+</div>
+<div class="panel">
+@if (s == null) {
+<h2>Select a conversation</h2><p class="muted">Pick a chat on the left to read and reply. Opening it marks incoming messages as read.</p>
+} else {
+<div class="row" style="justify-content:space-between"><div><h2 style="margin:0">@(s.Customer?.Name ?? "Unknown sender")</h2><span class="help">@s.Channel!.Type · @s.Channel.Name@(s.Customer?.Phone != null ? " · " + s.Customer.Phone : "")@(s.EntryRef != null ? " · ref " + s.EntryRef : "")</span></div><span class="tag @s.Status">@s.Status</span></div>
+<div class="thread" id="thread">@foreach (var m in s.Messages) {<div class="bubble @m.Direction">@m.Body<small>@BusinessTime.Local(m.SentAt).ToString("dd MMM HH:mm")@(m.SentByUser != null ? " · " + m.SentByUser.FullName : "")@(m.Direction == MessageDirection.Inbound && m.ReadAt != null ? " · seen" : "")</small></div>}</div>
+<form asp-action="Reply" method="post" data-ajax style="margin-top:14px"><input type="hidden" name="id" value="@s.Id"/><label>Reply<textarea name="body" required maxlength="2000" rows="3" placeholder="Write a reply… (sent through the local simulator)"></textarea></label><button class="primary">Send reply</button></form>
+<div class="row" style="margin-top:14px">
+<form asp-action="Status" method="post" data-ajax class="row"><input type="hidden" name="id" value="@s.Id"/>@if (s.Status != ConversationStatus.Closed) {<button name="status" value="Closed">Close conversation</button>} else {<button name="status" value="Open">Reopen</button>}</form>
+<form asp-action="Assign" method="post" data-ajax class="row"><input type="hidden" name="id" value="@s.Id"/><select name="userId" aria-label="Assign to"><option value="">Unassigned</option>@foreach (var u in Model.Staff) {<option value="@u.Id" selected="@(s.AssignedToUserId == u.Id)">@u.FullName</option>}</select><button>Assign</button></form>
+</div>
+}
+</div>
+<div class="panel">
+@if (s == null) {
+<h2>Orders</h2><p class="help">Open a conversation to create an order from it.</p>
+} else {
+<h2>Open an order</h2>
+<form asp-action="OpenOrder" method="post" data-ajax><input type="hidden" name="id" value="@s.Id"/>
+<label>Name<input name="name" required maxlength="150" value="@s.Customer?.Name"/></label>
+<label>Phone<input name="phone" required maxlength="20" value="@s.Customer?.Phone" placeholder="01XXXXXXXXX or +880…"/></label>
+<label>Address<textarea name="address" required maxlength="500" rows="2">@s.Customer?.Address</textarea></label>
+<label>District<select name="districtId" id="district" required>@foreach (var d in Model.Districts) {<option value="@d.Id" selected="@(s.Customer?.DistrictId == d.Id)">@d.NameEn · @d.NameBn</option>}</select></label>
+<label>Thana<select name="thanaId" id="thana"><option value="">Not specified</option>@foreach (var t in Model.Thanas) {<option value="@t.Id" data-district="@t.DistrictId">@t.NameEn</option>}</select></label>
+<label>Product<select name="variantId" required>@foreach (var v in Model.Variants) {<option value="@v.Id" disabled="@(v.IsLockedOut || v.Available <= 0)">@v.Sku · @v.Product?.Name · BDT @v.Price.ToString("N0") · @v.Available left</option>}</select></label>
+<div class="row"><label>Qty<input name="quantity" type="number" min="1" max="100" value="1" required/></label><label>Delivery (BDT)<input name="deliveryCharge" type="number" min="0" max="1000" step="1" value="80" required/></label></div>
+<label>Payment<select name="paymentMethod"><option>Cod</option><option>Bkash</option><option>Nagad</option></select></label>
+<button class="primary">Create pending order</button>
+<p class="help">The order starts as Pending. Confirmation, stock reservation and payment checks happen in the order features (4, 5).</p>
+</form>
+<h3>Orders from this chat</h3>
+@foreach (var o in Model.SelectedOrders) {<p><strong>@o.OrderNumber</strong> <span class="tag">@o.Status</span><br/><span class="help">BDT @o.Total.ToString("N0") · @BusinessTime.Local(o.CreatedAt).ToString("dd MMM HH:mm")</span></p>}
+@if (!Model.SelectedOrders.Any()) {<p class="empty">None yet.</p>}
+}
+</div>
+</div>
+<div class="grid two">
+<div class="panel"><h2>Facebook comments</h2>
+@foreach (var c in Model.Comments) {
+<div style="border-bottom:1px solid var(--line);padding:10px 0"><strong>@c.AuthorName</strong> <span class="help">@BusinessTime.Local(c.PostedAt).ToString("dd MMM HH:mm") · post @c.ExternalPostId</span>@if (c.IsHidden) {<span class="tag Closed">Hidden</span>}<p style="margin:6px 0">@c.Body</p>
+@if (c.ConvertedConversationId.HasValue) {<a href="/Inbox?id=@c.ConvertedConversationId">Private chat →</a>} else {<form asp-action="ConvertComment" method="post" data-ajax class="row"><input type="hidden" name="id" value="@c.Id"/><input name="reply" required maxlength="2000" placeholder="Private reply, e.g. Price sent in inbox!"/><button>Reply privately</button></form>}
+<form asp-action="HideComment" method="post" data-ajax><input type="hidden" name="id" value="@c.Id"/><button class="text-button">@(c.IsHidden ? "Unhide" : "Hide from page")</button></form></div>
+}
+@if (!Model.Comments.Any()) {<p class="empty">No comments yet.</p>}
+</div>
+<div class="panel"><h2>Message simulator</h2><p class="help">Stands in for the Meta and WhatsApp webhooks in the local demo. Messages go through the same ingest rules: repeated deliveries are ignored, and a new message reopens a closed chat.</p>
+<form asp-action="Simulate" method="post" data-ajax>
+<label>Channel<select name="type"><option>Messenger</option><option>Instagram</option><option>WhatsApp</option><option value="FacebookComments">Facebook comment</option></select></label>
+<div class="row"><label>Sender<input name="sender" required maxlength="150" value="Rahim Uddin"/></label><label>Phone (optional)<input name="phone" maxlength="20" placeholder="01XXXXXXXXX"/></label></div>
+<label>Message<textarea name="body" required maxlength="4000" rows="2">Apu, tote bag ta available? Dhaka delivery koto?</textarea></label>
+<button class="primary">Receive message</button></form></div>
+</div>
+@section Scripts {
+<script>
+(() => {
+  const t = document.getElementById('thread'); if (t) t.scrollTop = t.scrollHeight;
+  const d = document.getElementById('district'), th = document.getElementById('thana');
+  if (!d || !th) return;
+  const sync = () => { [...th.options].forEach(o => { if (o.dataset.district) { o.hidden = o.dataset.district !== d.value; if (o.hidden && o.selected) th.value = ''; } }); };
+  d.addEventListener('change', sync); sync();
+})();
+</script>
+}

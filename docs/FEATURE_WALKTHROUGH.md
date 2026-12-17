@@ -52,6 +52,17 @@ Implementation: `FatigueDetector`, `AlertsController`, `Views/Alerts`, `Feature2
 
 ## Section 3: Features 1, 10, 17, 25
 
+### 1: Unified social inbox
+
+Sign in as Owner (or Moderator) and open **Unified inbox**. Messenger, Instagram and WhatsApp chats for the shop appear in one list, newest first, with unread counts. Filter by channel or status, or search by name or phone. Opening a chat marks its incoming messages as seen. Reply, assign the chat to a staff member, or close it. Replying sets the chat to Pending (waiting for the customer); any new incoming message reopens it.
+
+Facebook comments are listed separately. **Reply privately** turns a comment into a Messenger chat (one per comment) and **Hide from page** toggles visibility.
+
+From a chat, **Create pending order** opens an order with the customer's name, Bangladeshi mobile number (local or +880 formats), address, district/thana, product and quantity. It checks available stock, then creates the order through Feature 2's `OrderService` (same order numbers, customer matching and pricing as the Orders page) and links it to the conversation, with the chosen payment method and a history note naming the chat. If the chat arrived through a Messenger `ref` that matches a Feature 21 tracked link, the order is credited to that campaign. Confirmation, stock reservation and payment remain with Features 4 and 5.
+
+Connecting real pages needs Meta and WhatsApp credentials, so the local demo uses the **Message simulator**. It goes through the same ingest path as a webhook: a repeated message ID is stored once, a known phone number is matched to the existing customer, and channels are created on first contact.
+
+Implementation: `InboxService`, `InboxController`, `Views/Inbox`, `CommerceDemoSeeder`, `Feature1Tests`.
 ### 17: Social post composer
 
 Open **Post composer**. Write a caption, choose Facebook and/or Instagram, select one or more brand-approved images, tag SKUs and optionally pick a campaign. The panel checks the post against each platform's saved rules as you type: caption length, hashtag count, number of images, and each image's aspect ratio (0.8:1 to 1.91:1 by default). Instagram also needs at least one image. A hashtag must contain a letter, so `#1` is not counted; Bangla hashtags are counted. The server repeats every check on save and refuses a post that breaks any rule.
@@ -66,6 +77,7 @@ Implementation: `PostComposer`, `ComposerController`, `Views/Composer`, `Feature
 - Features 16/5 own inventory and order transitions. These features read stock and do not introduce a second stock editor or settlement path.
 - Feature 17 creates Post/PostMedia/PostTarget records and hands drafts to the Feature 18 approval service.
 - Features 2/3 can call `CampaignService.Attribute` before confirmation, enforcing the same merchant boundary.
+- Feature 1 creates Pending orders through Feature 2's `OrderService` and links them to their conversation; Features 4/5 confirm, reserve stock and take payment.
 - Features 9/11 supply settlement, courier and return-loss data for ROI.
 - The existing four roles have no Manager role, so only Owner approves posts.
 - Sensitive mutations use serializable transactions. Existing status/counter columns are EF concurrency tokens. Public tracked links are the deliberate exception to tenant filters, keyed by random codes and exposing public campaign labels only.
