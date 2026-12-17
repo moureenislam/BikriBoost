@@ -15,6 +15,45 @@ public static class CommerceDemoSeeder
         var merchant = await root.Merchants.SingleAsync(m => m.Slug == "demo-shop");
         await using var db = new AppDbContext(scope.ServiceProvider.GetRequiredService<DbContextOptions<AppDbContext>>(), new JobMerchant(merchant.Id));
         await SeedInbox(db);
+        await SeedTracking(db);
+    }
+
+    // Opens at /t/DemoTrackingLink_000000000000001 in the local demo.
+    public const string DemoTrackingToken = "DemoTrackingLink_000000000000001";
+
+    private static async Task SeedTracking(AppDbContext db)
+    {
+        if (await db.ShipmentEvents.AnyAsync())
+            return;
+        var variant = await db.ProductVariants.OrderBy(v => v.Id).FirstOrDefaultAsync();
+        if (variant == null)
+            return;
+        var now = DateTime.UtcNow;
+        var chattogram = await db.Districts.Where(d => d.NameEn == "Chattogram").Select(d => (int?)d.Id).SingleOrDefaultAsync() ?? 1;
+        (string Number, string Name, string Phone, int District, int Courier, string Consignment, ShipmentStatus[] Steps)[] parcels =
+        [
+            ("DEMO-D-001", "Nusrat Jahan", "01712000001", 1, 1, "PTH-DEMO-1001", [ShipmentStatus.PickedUp, ShipmentStatus.InTransit]),
+            ("DEMO-D-002", "Tanvir Hasan", "01712345678", chattogram, 2, "SF-DEMO-2002", [ShipmentStatus.PickedUp]),
+        ];
+        var shipments = new List<Shipment>();
+        foreach (var p in parcels)
+        {
+            var customer = new Customer { Name = p.Name, Phone = p.Phone, DistrictId = p.District, Address = "Demo address" };
+            var order = new Order { OrderNumber = p.Number, Customer = customer, Status = OrderStatus.Dispatched, PaymentMethod = PaymentMethod.Cod, ShippingName = p.Name, ShippingPhone = p.Phone, ShippingAddress = "House 12, Road 4 (demo)", DistrictId = p.District, Subtotal = variant.Price, DeliveryCharge = 80, Total = variant.Price + 80, ConfirmedAt = now.AddDays(-2), DispatchedAt = now.AddDays(-1), CreatedAt = now.AddDays(-2), Items = [new() { ProductVariantId = variant.Id, Quantity = 1, UnitPrice = variant.Price, UnitCost = variant.CostPrice, LineTotal = variant.Price }] };
+            var shipment = new Shipment { Order = order, CourierId = p.Courier, ConsignmentId = p.Consignment, Status = p.Steps[^1], CodAmount = order.Total, DeliveryCharge = 80, BookedAt = now.AddDays(-1).AddHours(-4) };
+            shipment.Events.Add(new ShipmentEvent { Status = ShipmentStatus.Booked, RawStatus = "Booked", Description = "Parcel booked with the courier", Source = ShipmentEventSource.Manual, OccurredAt = shipment.BookedAt });
+            var at = shipment.BookedAt;
+            foreach (var step in p.Steps)
+            {
+                at = at.AddHours(6);
+                shipment.Events.Add(new ShipmentEvent { Status = step, RawStatus = step.ToString(), Description = step == ShipmentStatus.PickedUp ? "Picked up from the shop" : "Arrived at Mirpur hub", Source = ShipmentEventSource.Webhook, OccurredAt = at });
+            }
+            db.Shipments.Add(shipment);
+            shipments.Add(shipment);
+        }
+        await db.SaveChangesAsync();
+        db.TrackingTokens.Add(new TrackingToken { ShipmentId = shipments[0].Id, TokenHash = TrackingService.Hash(DemoTrackingToken) });
+        await db.SaveChangesAsync();
     }
 
     private static async Task SeedInbox(AppDbContext db)

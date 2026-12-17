@@ -1,0 +1,28 @@
+@model TrackingIndex
+@{
+    ViewData["Title"] = "Customer tracking";
+    var s = Model.Selected;
+}
+<div class="page-head"><div><span class="eyebrow">SECTION 00 / FEATURE 10</span><h1>Fewer "where is my parcel?" calls.</h1><p class="muted">Send customers a private, shop-branded tracking page for their parcel.</p></div><span class="tag">@Model.WithActiveLink.Count live links</span></div>
+<div class="split">
+<div class="panel"><h2>Shipments</h2><div class="table-wrap"><table><thead><tr><th>Order</th><th>Customer</th><th>Courier</th><th>Status</th><th>Link</th><th></th></tr></thead><tbody>
+@foreach (var x in Model.Shipments) {<tr><td><strong>@x.Order?.OrderNumber</strong><br/><span class="help">@x.ConsignmentId</span></td><td>@x.Order?.ShippingName<br/><span class="help">@x.Order?.District?.NameEn</span></td><td>@x.Courier?.Name</td><td><span class="tag @x.Status">@x.Status</span></td><td>@(Model.WithActiveLink.Contains(x.Id) ? "Live" : "—")</td><td><a href="/Tracking?id=@x.Id">Manage →</a></td></tr>}
+</tbody></table></div>@if (!Model.Shipments.Any()) {<p class="empty">No shipments yet. Parcels appear here once an order is booked with a courier.</p>}</div>
+<div>
+@if (s == null) {
+<div class="panel"><h2>How it works</h2><p class="help">Choose a shipment and generate a link. The customer sees the shop name and colours, order number, first name, district, courier, consignment ID, cash to collect and the delivery timeline. The full address and phone number are never shown.</p><p class="help">Links stop working @Model.Merchant.TrackingLinkDaysAfterDelivery days after delivery or return. Generating a new link revokes the old one.</p></div>
+} else {
+<div class="panel"><span class="eyebrow">SHIPMENT #@s.Id</span><h2>@s.Order?.OrderNumber · @s.Courier?.Name</h2>
+<div class="steps">@foreach (var step in TrackingService.Journey) {var reached = s.Status == step || s.Events.Any(e => e.Status == step) || (step == ShipmentStatus.Booked);<span class="@(reached ? "done" : "")">@step</span>}@if (s.Status is ShipmentStatus.Returned or ShipmentStatus.Cancelled) {<span class="bad">@s.Status</span>}</div>
+<form asp-action="Issue" method="post" data-ajax><input type="hidden" name="id" value="@s.Id"/><button class="primary" disabled="@(s.Status == ShipmentStatus.Cancelled)">Generate tracking link</button></form>
+<h3>Courier updates</h3>
+<div class="timeline">@foreach (var e in s.Events.OrderByDescending(e => e.OccurredAt)) {<p><strong>@e.Status</strong> · @BusinessTime.Local(e.OccurredAt).ToString("dd MMM HH:mm") · <span class="help">@e.Source</span><br/>@e.Description</p>}@if (!s.Events.Any()) {<p class="help">Booked @BusinessTime.Local(s.BookedAt).ToString("dd MMM HH:mm"). No courier updates yet.</p>}</div>
+@{ var next = Enum.GetValues<ShipmentStatus>().Where(n => TrackingService.CanMove(s.Status, n)).ToList(); }
+@if (next.Any()) {
+<form asp-action="Event" method="post" data-ajax><input type="hidden" name="shipmentId" value="@s.Id"/><div class="row"><label>New status<select name="status">@foreach (var n in next) {<option>@n</option>}</select></label></div><label>Note for the customer<input name="description" maxlength="300" placeholder="e.g. Arrived at Mirpur hub"/></label><button>Add update</button><p class="help">Manual entry for the demo. Courier webhooks and polling would add updates the same way.</p></form>
+} else {<p class="help">This parcel is @s.Status; no further updates.</p>}
+</div>
+<div class="panel"><h2>Links</h2>@foreach (var t in Model.Tokens) {var expires = TrackingService.ExpiresAt(t, s, Model.Merchant);var state = t.RevokedAt != null ? "Revoked" : expires <= DateTime.UtcNow ? "Expired" : "Active";<div class="row" style="justify-content:space-between;border-bottom:1px solid var(--line);padding:8px 0"><span>Created @BusinessTime.Local(t.CreatedAt).ToString("dd MMM HH:mm")<br/><span class="help">@(expires.HasValue ? "Expires " + BusinessTime.Local(expires.Value).ToString("dd MMM yyyy") : "Valid until delivered + " + Model.Merchant.TrackingLinkDaysAfterDelivery + " days")</span></span><span class="tag @state">@state</span>@if (state == "Active") {<form asp-action="Revoke" method="post" data-ajax><input type="hidden" name="id" value="@t.Id"/><button class="text-button">Revoke</button></form>}</div>}@if (!Model.Tokens.Any()) {<p class="empty">No links generated yet.</p>}<p class="help">Only a fingerprint (SHA-256 hash) of each link is stored, so a lost link cannot be shown again. Generate a new one instead.</p></div>
+}
+</div>
+</div>
