@@ -1,0 +1,45 @@
+@model CoachIndex
+@{
+    ViewData["Title"] = "Business coach";
+    var p = Model.Profile;
+    var plan = p?.Plan;
+    string Verdict(ReadinessVerdict v) => v switch { ReadinessVerdict.StartNow => "Ready to start", ReadinessVerdict.StartSmaller => "Start smaller", _ => "Fix these first" };
+}
+<div class="page-head"><div><span class="eyebrow">SECTION 03 / FEATURE 25</span><h1>Start with a plan you can afford.</h1><p class="muted">Tell us about your idea. We work out a budget and a four-week roadmap, and the coach explains it.</p></div><span class="tag">Rules v@(CoachRules.Version)</span></div>
+<div class="split">
+<div>
+@if (plan != null) {
+<div class="panel"><span class="eyebrow">READINESS</span><div class="row" style="justify-content:space-between"><h2 style="margin:6px 0">@Verdict(plan.Verdict)</h2><span class="tag @plan.Verdict">@plan.Verdict</span></div><p>@plan.VerdictReasons</p>
+<h3>Budget for BDT @p!.StartingBudget.ToString("N0")</h3>
+@{ var lines = new (string Label, decimal Amount)[] { ("Stock", plan.BudgetStock), ("Packaging", plan.BudgetPackaging), ("Delivery reserve", plan.BudgetDelivery), ("Boosting (ads)", plan.BudgetBoosting), ("Branding", plan.BudgetBranding) }; }
+@foreach (var l in lines) {var pct = p.StartingBudget > 0 ? l.Amount / p.StartingBudget * 100 : 0;<div class="chart-row"><span>@l.Label</span><div class="bar-track"><div class="bar" style="width:@pct.ToString("0.#", System.Globalization.CultureInfo.InvariantCulture)%"></div></div><strong>BDT @l.Amount.ToString("N0")</strong></div>}
+<p class="help">Calculated by fixed rules (version @plan.RulesVersion) on @BusinessTime.Local(plan.GeneratedAt).ToString("dd MMM yyyy HH:mm"). The AI coach explains the plan but cannot change these numbers.</p></div>
+<div class="panel"><h2>Your first four weeks</h2>
+@foreach (var week in plan.RoadmapItems.GroupBy(i => i.Week).OrderBy(g => g.Key)) {
+<h3>Week @week.Key</h3>
+@foreach (var i in week.OrderBy(i => i.SortOrder)) {<div class="row" style="align-items:flex-start;border-bottom:1px solid var(--line);padding:8px 0"><form asp-action="Step" method="post" data-ajax><input type="hidden" name="id" value="@i.Id"/><button class="text-button" aria-label="Mark @(i.IsDone ? "not done" : "done")">@(i.IsDone ? "☑" : "☐")</button></form><div style="flex:1"><strong style="@(i.IsDone ? "text-decoration:line-through" : "")">@i.Title</strong>@if (i.FeatureNumber.HasValue) {<span class="tag" style="margin-left:6px">Feature @i.FeatureNumber</span>}<br/><span class="help">@i.Description</span>@if (i.LinkPath != null) {<br/><a href="@i.LinkPath">Open →</a>}</div></div>}
+}
+</div>
+<div class="panel"><h2>Ask the coach</h2>
+@if (!Model.AiConfigured) {<div class="hint">The AI coach is not connected yet (no API key configured). Questions are answered with your plan summary until it is.</div>}
+<div class="thread" id="thread">@foreach (var m in Model.History) {<div class="bubble @m.Role @(m.IsFallback ? "fallback" : "")">@m.Content<small>@BusinessTime.Local(m.CreatedAt).ToString("dd MMM HH:mm")@(m.IsFallback ? " · plan summary" : "")</small></div>}@if (!Model.History.Any()) {<p class="empty">Ask anything about your plan, e.g. "How many designs should I start with?" or "কিভাবে প্রথম কাস্টমার পাবো?"</p>}</div>
+<form asp-action="Ask" method="post" data-ajax style="margin-top:12px"><label>Your question<textarea name="question" required maxlength="1000" rows="2"></textarea></label><button class="primary">Ask</button><span class="help"> Up to @CoachService.DailyMessageLimit questions a day.</span></form>
+</div>
+} else {
+<div class="panel hero"><div><span class="eyebrow">NEW HERE?</span><h2 style="font-size:26px;margin-top:12px">Fill in your profile to get a plan.</h2><p>We check whether your budget and time are enough, split the budget, and build a four-week roadmap that uses BikriBoost's tools.</p></div><div class="hero-art">↗</div></div>
+}
+</div>
+<div class="panel"><h2>@(p == null ? "Your business profile" : "Edit profile")</h2>
+<form asp-action="Profile" method="post" data-ajax>
+<label>What do you want to sell?<input name="productIdea" required maxlength="200" value="@p?.ProductIdea" placeholder="e.g. Handmade cotton tote bags"/></label>
+<label>Category<input name="category" maxlength="100" value="@p?.Category" placeholder="Fashion, food, beauty…"/></label>
+<div class="row"><label>Starting budget (BDT)<input name="startingBudget" type="number" min="0" step="100" required value="@(p?.StartingBudget.ToString("0") ?? "15000")"/></label><label>Hours per week<input name="hoursPerWeek" type="number" min="0" max="112" required value="@(p?.HoursPerWeek ?? 10)"/></label></div>
+<label>Skills<input name="skills" maxlength="300" value="@p?.Skills" placeholder="Photography, sewing, Canva…"/></label>
+<label>Devices you have<input name="devices" maxlength="200" value="@(p?.Devices ?? "Smartphone")" placeholder="Smartphone, laptop…"/></label>
+<label class="check-card"><input type="checkbox" name="hasTradeLicense" value="true" checked="@(p?.HasTradeLicense == true)"/> I have a trade licence</label>
+<label>Coach language<select name="language"><option value="bn" selected="@(p == null || p.Language == "bn")">বাংলা (Bangla)</option><option value="en" selected="@(p?.Language == "en")">English</option></select></label>
+<button class="primary">@(p == null ? "Create my plan" : "Recalculate plan")</button>
+<p class="help">Recalculating replaces the roadmap and keeps your chat history.</p>
+</form></div>
+</div>
+@section Scripts {<script>const t=document.getElementById('thread');if(t)t.scrollTop=t.scrollHeight;</script>}
