@@ -102,6 +102,38 @@ The AI uses the Claude API (`claude-opus-5-5` by default, low effort, with serve
 `ANTHROPIC_API_KEY` in the environment also works. Optional settings: `Coach:Model`, and `Coach:Enabled=false` to turn the AI off. Restart the app after changing them.
 
 Implementation: `CoachRules`, `CoachService`, `ClaudeCoachModel`, `CoachController`, `Views/Coach`, `Feature25Tests`.
+## Section 4: Features 3, 8, 24
+
+### 3: Invoices and pay links
+
+Open **Invoices & pay links** (Owner or Moderator). **Create invoice** snapshots an order's lines, delivery charge, discount and total under a per-day number (`INV-yyMMdd-0001`). **Refresh** keeps the invoice while the order totals are unchanged. If they changed, it cancels the old invoice and its open links and issues a new number; this is blocked once any payment has been made.
+
+**Create pay link** makes a link for everything still due, or a smaller advance (for example, the delivery charge), optionally limited to bKash or Nagad. Only one link per invoice is active: a new one cancels the previous link. Links expire after the shop's `PaymentLinkValidHours` (default 24) and show Expired from then on. **Send to chat** posts the invoice and active link into the order's Feature 1 conversation, or just marks it sent when the order has no chat.
+
+The customer opens `/pay/{token}` without signing in, sees the invoice, chooses bKash/Nagad and enters their number. Payment is simulated locally (no money moves, `SIM…` transaction ID). A paid link records a **Pending** `PaymentClaim` (source GatewayCallback) that the owner confirms on the Feature 4 Payments page. As in Feature 4, an order can have only one payment waiting for that check; the invoice becomes Paid when its paid links cover the total. Paid, expired and cancelled links cannot be paid again, and invalid tokens show a generic page.
+
+Implementation: `InvoiceService`, `InvoicesController`, `Views/Invoices`, `Feature3Tests`.
+
+### 8: Courier routing
+
+Open **Courier routing** (Owner, Moderator or Warehouse clerk) and choose a district. Each active courier is ranked by success rate, delivered ÷ (delivered + returned), with ties going to the faster average delivery time. Evidence is used in this order, and a source only counts with at least the shop's `MinParcelsForRecommendation` (default 20) finished parcels:
+
+1. platform-wide history for that district (`DeliveryStats`, anonymous totals across shops);
+2. this shop's own delivered/returned parcels in the district;
+3. the whole division's history.
+
+Couriers without enough data are listed last as "Not enough data" and are never suggested. Each row explains its numbers. **Orders waiting for a courier** lists Pending/Confirmed orders without a shipment, with the suggestion for each district. Booking stays with the order workflow (Feature 5). The demo seeds district history; Gazipur is deliberately thin so it falls back to Dhaka division.
+
+Implementation: `CourierRecommender`, `CouriersController`, `Views/Couriers`, `SalesDemoSeeder`, `Feature8Tests`.
+
+### 24: Verified reviews
+
+Open **Verified reviews**. Delivered or Settled orders can be invited; **Invite** shows a private `/review/{token}` link once (only its hash is stored). It works once, for 14 days, and **New link** replaces an unused link. The customer gives 1–5 stars, an optional comment and a display name (default: masked, e.g. "Rahima K."). Each order can be reviewed once.
+
+Reviews wait for the Owner. **Approve** publishes the review on the public page `/shop/{slug}/reviews` (average rating and "Verified purchase" label) and draws a 1080×1080 PNG card in the brand-kit colours for social posts (Bangla comments use a Bengali font). **Reject** keeps it hidden. Marketers and moderators can view and invite but cannot moderate.
+
+Implementation: `ReviewService`, `ReviewsController`, `Views/Reviews`, `SalesDemoSeeder`, `Feature24Tests`.
+
 ## Teammate integration points
 
 - Features 16/5 own inventory and order transitions. These features read stock and do not introduce a second stock editor or settlement path.
@@ -109,5 +141,6 @@ Implementation: `CoachRules`, `CoachService`, `ClaudeCoachModel`, `CoachControll
 - Features 2/3 can call `CampaignService.Attribute` before confirmation, enforcing the same merchant boundary.
 - Feature 1 creates Pending orders through Feature 2's `OrderService` and links them to their conversation; Features 4/5 confirm, reserve stock and take payment.
 - Features 9/11 supply settlement, courier and return-loss data for ROI.
+- Feature 3 creates Pending `PaymentClaim`s from paid links; Feature 4 verifies them and unlocks the order. Feature 8 suggests a courier; Feature 5 books it.
 - The existing four roles have no Manager role, so only Owner approves posts.
 - Sensitive mutations use serializable transactions. Existing status/counter columns are EF concurrency tokens. Public tracked links are the deliberate exception to tenant filters, keyed by random codes and exposing public campaign labels only.

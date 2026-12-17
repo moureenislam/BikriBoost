@@ -1,0 +1,39 @@
+@model InvoiceIndex
+@{
+    ViewData["Title"] = "Invoices & pay links";
+    var s = Model.Selected;
+}
+<div class="page-head"><div><span class="eyebrow">SECTION 00 / FEATURE 3</span><h1>Get paid before you pack.</h1><p class="muted">Turn an order into an invoice and a bKash/Nagad pay link the customer can open from chat.</p></div><span class="tag">@Model.LatestByOrder.Values.Count(i => i.Status == InvoiceStatus.Paid) paid</span></div>
+<div class="split">
+<div class="panel"><h2>Orders</h2><div class="table-wrap"><table><thead><tr><th>Order</th><th>Customer</th><th>Total</th><th>Invoice</th><th></th></tr></thead><tbody>
+@foreach (var o in Model.Orders) {
+    Model.LatestByOrder.TryGetValue(o.Id, out var inv);
+    <tr><td><strong>@o.OrderNumber</strong><br/><span class="tag">@o.Status</span></td><td>@o.ShippingName</td><td>BDT @o.Total.ToString("N0")</td>
+    <td>@if (inv != null) {<a href="/Invoices?id=@inv.Id">@inv.InvoiceNumber</a><br/><span class="tag @inv.Status">@inv.Status</span>} else {<span class="help">None</span>}</td>
+    <td><form asp-action="Generate" method="post" data-ajax><input type="hidden" name="orderId" value="@o.Id"/><button>@(inv == null ? "Create invoice" : "Refresh")</button></form></td></tr>
+}
+</tbody></table></div>@if (!Model.Orders.Any()) {<p class="empty">No open orders.</p>}<p class="help">Refresh keeps the invoice if the order totals are unchanged; otherwise it cancels the old invoice and issues a new number.</p></div>
+<div>
+@if (s == null) {
+<div class="panel"><h2>Select an invoice</h2><p class="help">Create an invoice for an order, then create a pay link for the full amount or an advance. Paid links show up as pending payment claims for the owner to verify (Feature 4).</p></div>
+} else {
+<div class="panel"><div class="row" style="justify-content:space-between"><div><span class="eyebrow">INVOICE</span><h2 style="margin:4px 0">@s.InvoiceNumber</h2><span class="help">Order @s.Order?.OrderNumber · @BusinessTime.Local(s.CreatedAt).ToString("dd MMM yyyy")</span></div><span class="tag @s.Status">@s.Status</span></div>
+<div class="table-wrap"><table><tbody>@foreach (var l in s.Lines) {<tr><td>@l.Quantity × @l.Description</td><td style="text-align:right">BDT @l.LineTotal.ToString("N2")</td></tr>}
+<tr><td>Delivery</td><td style="text-align:right">BDT @s.DeliveryCharge.ToString("N2")</td></tr>@if (s.Discount > 0) {<tr><td>Discount</td><td style="text-align:right">−BDT @s.Discount.ToString("N2")</td></tr>}
+<tr><td><strong>Total</strong></td><td style="text-align:right"><strong>BDT @s.Total.ToString("N2")</strong></td></tr><tr><td>Still due</td><td style="text-align:right">BDT @InvoiceService.Due(s).ToString("N2")</td></tr></tbody></table></div>
+<div class="actions no-print">
+@if (s.Status is InvoiceStatus.Draft or InvoiceStatus.Sent) {<form asp-action="Send" method="post" data-ajax><input type="hidden" name="id" value="@s.Id"/><button>@(s.Order?.ConversationId != null ? "Send to chat" : "Mark as sent")</button></form>}
+<button onclick="window.print()">Print</button>
+</div>
+@if (s.Status is InvoiceStatus.Draft or InvoiceStatus.Sent && InvoiceService.Due(s) > 0) {
+<h3 class="no-print">New pay link</h3>
+<form asp-action="Link" method="post" data-ajax class="no-print"><input type="hidden" name="id" value="@s.Id"/><div class="row"><label>Amount (BDT)<input name="amount" type="number" min="1" step="0.01" max="@InvoiceService.Due(s).ToString("0.00", System.Globalization.CultureInfo.InvariantCulture)" placeholder="@InvoiceService.Due(s).ToString("0") (all due)"/></label><label>Provider<select name="provider"><option value="">Customer chooses</option><option>Bkash</option><option>Nagad</option></select></label></div><button class="primary">Create pay link</button><p class="help">Leave the amount empty for the full balance, or enter a smaller advance, e.g. the delivery charge.</p></form>
+}
+</div>
+<div class="panel"><h2>Pay links</h2>
+@foreach (var l in s.PaymentLinks.OrderByDescending(l => l.Id)) {var claim = Model.Claims.FirstOrDefault(c => c.PaymentLinkId == l.Id);<div class="row" style="justify-content:space-between;border-bottom:1px solid var(--line);padding:8px 0"><span>BDT @l.Amount.ToString("N0") · @(l.Provider?.ToString() ?? "any provider")<br/><span class="help">@(l.Status == PaymentLinkStatus.Paid ? $"Paid {BusinessTime.Local(l.PaidAt!.Value):dd MMM HH:mm} · TrxID {l.GatewayPaymentId}" : $"Expires {BusinessTime.Local(l.ExpiresAt):dd MMM HH:mm}")@(claim != null ? $" · claim {claim.Status}" : "")</span></span><span class="tag @l.Status">@l.Status</span>@if (l.Status == PaymentLinkStatus.Active) {<form asp-action="CancelLink" method="post" data-ajax><input type="hidden" name="id" value="@l.Id"/><button class="text-button">Cancel</button></form>}</div>}
+@if (!s.PaymentLinks.Any()) {<p class="empty">No pay links yet.</p>}
+</div>
+}
+</div>
+</div>

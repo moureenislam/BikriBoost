@@ -45,6 +45,9 @@ builder.Services.AddScoped<ApprovalService>();
 builder.Services.AddScoped<PostComposer>();
 builder.Services.AddScoped<InboxService>();
 builder.Services.AddScoped<TrackingService>();
+builder.Services.AddScoped<InvoiceService>();
+builder.Services.AddScoped<CourierRecommender>();
+builder.Services.AddScoped<ReviewService>();
 builder.Services.AddSingleton<ICoachModel, ClaudeCoachModel>();
 builder.Services.AddScoped<CoachService>();
 builder.Services.AddScoped<AssetService>();
@@ -77,6 +80,7 @@ if (app.Environment.IsDevelopment())
     {
         await MarketingDemoSeeder.Seed(app.Services, app.Environment);
         await CommerceDemoSeeder.Seed(app.Services);
+        await SalesDemoSeeder.Seed(app.Services, app.Environment);
     }
 }
 else

@@ -51,6 +51,18 @@
         {
             <a class="btn btn-outline-primary" asp-controller="Tracking" asp-action="Index">Customer tracking</a>
         }
+        @if (User.IsInRole("Owner") || User.IsInRole("Moderator"))
+        {
+            <a class="btn btn-outline-primary" asp-controller="Invoices" asp-action="Index">Invoices &amp; pay links</a>
+        }
+        @if (User.IsInRole("Owner") || User.IsInRole("Moderator") || User.IsInRole("WarehouseClerk"))
+        {
+            <a class="btn btn-outline-primary" asp-controller="Couriers" asp-action="Index">Courier routing</a>
+        }
+        @if (User.IsInRole("Owner") || User.IsInRole("Moderator") || User.IsInRole("Marketer"))
+        {
+            <a class="btn btn-outline-primary" asp-controller="Reviews" asp-action="Index">Verified reviews</a>
+        }
         <a class="btn btn-outline-primary" asp-controller="Coach" asp-action="Index">Business coach</a>
     </section>
 }

@@ -1,0 +1,24 @@
+@model CourierIndex
+@{
+    ViewData["Title"] = "Courier routing";
+    var a = Model.Advice;
+    string Source(EvidenceSource s) => s switch { EvidenceSource.District => "District history", EvidenceSource.ShopHistory => "Your shop", EvidenceSource.Division => "Division history", _ => "Not enough data" };
+}
+<div class="page-head"><div><span class="eyebrow">SECTION 00 / FEATURE 8</span><h1>Pick the courier that delivers there.</h1><p class="muted">Couriers ranked per district by how many parcels they actually delivered instead of returning.</p></div><span class="tag">Minimum @a.MinimumParcels parcels</span></div>
+<div class="split">
+<div class="panel">
+<form method="get" class="row"><label>District<select name="districtId" onchange="this.form.submit()">@foreach (var d in Model.Districts) {<option value="@d.Id" selected="@(d.Id == a.District.Id)">@d.NameEn · @d.NameBn</option>}</select></label><noscript><button>Show</button></noscript></form>
+<h2>@a.District.NameEn <span class="muted">· @a.District.Division division</span></h2>
+@if (a.Best != null) {<div class="hint"><strong>Suggested: @a.Best.Courier.Name</strong><br/>@a.Best.Reason</div>} else {<div class="hint">No courier has enough finished parcels here yet. Choose by price or past experience, and suggestions appear as parcels are delivered.</div>}
+<div class="table-wrap"><table><thead><tr><th>#</th><th>Courier</th><th>Delivered</th><th>Returned</th><th>Success</th><th>Avg time</th><th>Based on</th><th>Your shop here</th></tr></thead><tbody>
+@for (var i = 0; i < a.Ranked.Count; i++) {var o = a.Ranked[i];var e = o.Evidence;
+<tr><td>@(o.Source == EvidenceSource.NotEnough ? "–" : (i + 1).ToString())</td><td><strong>@o.Courier.Name</strong><br/><span class="help">@o.Reason</span></td><td>@(e?.Delivered.ToString("N0") ?? "–")</td><td>@(e?.Returned.ToString("N0") ?? "–")</td><td>@(e != null ? e.SuccessRate.ToString("P0") : "–")</td><td>@(e?.AvgDeliveryHours != null ? e.AvgDeliveryHours.Value.ToString("0") + " h" : "–")</td><td><span class="tag">@Source(o.Source)</span></td><td>@o.Shop.Delivered / @o.Shop.Returned</td></tr>}
+</tbody></table></div>
+<p class="help">Success = delivered ÷ (delivered + returned). Ties go to the faster courier. District and division figures are anonymous totals across BikriBoost shops; "Your shop here" counts only your own delivered / returned parcels.</p>
+</div>
+<div class="panel"><h2>Orders waiting for a courier</h2>
+@foreach (var o in Model.Waiting) {var best = Model.AdviceByDistrict[o.DistrictId].Best;<div style="border-bottom:1px solid var(--line);padding:8px 0"><strong>@o.OrderNumber</strong> <span class="tag">@o.Status</span><br/><span class="help">@o.District?.NameEn · BDT @o.Total.ToString("N0")</span><br/>@if (best != null) {<span>→ <strong>@best.Courier.Name</strong> <span class="help">@best.Evidence!.SuccessRate.ToString("P0") delivered</span></span>} else {<span class="help">No suggestion yet</span>} <a href="/Couriers?districtId=@o.DistrictId">Details →</a></div>}
+@if (!Model.Waiting.Any()) {<p class="empty">Every open order already has a shipment.</p>}
+<p class="help">Booking the parcel with the courier happens in the order workflow (Feature 5).</p>
+</div>
+</div>

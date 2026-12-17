@@ -1,0 +1,16 @@
+@model ReviewForm
+@{ Layout = null; }
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"/><meta name="viewport" content="width=device-width,initial-scale=1"/><meta name="robots" content="noindex,nofollow"/><meta name="referrer" content="no-referrer"/>
+<title>Review your order · @Model.ShopName</title><link rel="stylesheet" href="/css/marketing.css"/>
+<style>.rating{display:flex;flex-direction:row-reverse;justify-content:flex-end;gap:4px}.rating input{display:none}.rating label{font-size:40px;color:#ccd5cc;cursor:pointer}.rating input:checked~label,.rating label:hover,.rating label:hover~label{color:#e0a526}</style></head>
+<body><main style="max-width:620px;margin:0 auto">
+<div class="panel"><span class="eyebrow">VERIFIED PURCHASE</span><h1 style="margin:6px 0">How was your order from @Model.ShopName?</h1><p class="muted">Order @Model.OrderNumber · @string.Join(", ", Model.Items)</p></div>
+<div class="panel"><form method="post" data-ajax>
+<fieldset style="border:0;padding:0"><legend>Your rating</legend><div class="rating">@for (var i = 5; i >= 1; i--) {<input type="radio" id="star@(i)" name="rating" value="@i" required/><label for="star@(i)" title="@i star@(i > 1 ? "s" : "")">★</label>}</div></fieldset>
+<label>Your review (optional)<textarea name="comment" maxlength="1000" rows="4" placeholder="What did you like? How was the delivery?"></textarea></label>
+<label>Show my name as<input name="displayName" maxlength="100" value="@Model.SuggestedName"/></label>
+<button class="primary">Submit review</button>
+<p class="help">The shop checks reviews before showing them. This link works once, until @BusinessTime.Local(Model.ExpiresAt).ToString("dd MMM yyyy").</p>
+</form></div>
+</main><div id="toast" role="status" aria-live="polite"></div><script src="/js/marketing.js"></script></body></html>

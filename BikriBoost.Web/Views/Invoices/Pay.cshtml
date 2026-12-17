@@ -1,0 +1,37 @@
+@model PayPage
+@{
+    Layout = null;
+    var l = Model.Link;
+    var i = Model.Invoice;
+    var trx = ViewData["Trx"] as string;
+}
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"/><meta name="viewport" content="width=device-width,initial-scale=1"/><meta name="robots" content="noindex,nofollow"/><meta name="referrer" content="no-referrer"/>
+<title>Pay @Model.ShopName · @i.InvoiceNumber</title><link rel="stylesheet" href="/css/marketing.css"/></head>
+<body><main style="max-width:620px;margin:0 auto">
+<div class="panel"><span class="eyebrow">PAYMENT REQUEST</span><h1 style="margin:6px 0">@Model.ShopName</h1><p class="muted">Invoice @i.InvoiceNumber · order @i.Order?.OrderNumber</p></div>
+<div class="panel">
+<div class="table-wrap"><table><tbody>@foreach (var line in i.Lines) {<tr><td>@line.Quantity × @line.Description</td><td style="text-align:right">BDT @line.LineTotal.ToString("N0")</td></tr>}
+<tr><td>Delivery</td><td style="text-align:right">BDT @i.DeliveryCharge.ToString("N0")</td></tr>@if (i.Discount > 0) {<tr><td>Discount</td><td style="text-align:right">−BDT @i.Discount.ToString("N0")</td></tr>}
+<tr><td><strong>Invoice total</strong></td><td style="text-align:right"><strong>BDT @i.Total.ToString("N0")</strong></td></tr>@if (Model.PaidSoFar > 0) {<tr><td>Already paid</td><td style="text-align:right">BDT @Model.PaidSoFar.ToString("N0")</td></tr>}</tbody></table></div>
+@switch (l.Status) {
+case PaymentLinkStatus.Active:
+<h2>Pay BDT @l.Amount.ToString("N0") now</h2>
+<p class="help">This link works until @BusinessTime.Local(l.ExpiresAt).ToString("dd MMM yyyy, h:mm tt") (Bangladesh time).@(l.Amount < i.Total - Model.PaidSoFar ? " The rest is paid on delivery." : "")</p>
+<form method="post" data-ajax>
+<label>Pay with<select name="provider">@if (l.Provider != PaymentProvider.Nagad) {<option value="Bkash">bKash</option>}@if (l.Provider != PaymentProvider.Bkash) {<option value="Nagad">Nagad</option>}</select></label>
+<label>Your bKash/Nagad number<input name="senderPhone" required maxlength="20" placeholder="01XXXXXXXXX" inputmode="tel"/></label>
+<button class="primary">Pay BDT @l.Amount.ToString("N0")</button>
+<p class="help">Local demo: no money moves. A real build would redirect to the bKash or Nagad checkout here.</p>
+</form>
+break;
+case PaymentLinkStatus.Paid:
+<div class="hint"><strong>Payment received: BDT @l.Amount.ToString("N0")</strong><br/>Transaction ID @trx. @Model.ShopName will confirm it and continue with your order. Keep this ID in case you need to contact them.</div>
+break;
+default:
+<div class="hint"><strong>This payment link is @l.Status.ToString().ToLowerInvariant().</strong><br/>Please ask @Model.ShopName for a new link.</div>
+break;
+}
+</div>
+<p class="help" style="text-align:center">Questions? Contact @Model.ShopName@(Model.ShopPhone != null ? " at " + Model.ShopPhone : "").</p>
+</main><div id="toast" role="status" aria-live="polite"></div><script src="/js/marketing.js"></script></body></html>
