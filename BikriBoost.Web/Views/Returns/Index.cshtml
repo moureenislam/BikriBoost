@@ -1,0 +1,45 @@
+@model ReturnListViewModel
+@{ ViewData["Title"] = "Returns"; }
+
+<div class="page-head"><h1 class="h3">Returns &amp; Quality Check</h1><p class="page-sub">Feature 11 — stock only comes back after a Pass inspection.</p></div>
+
+<h2 class="h5">Open a return case</h2>
+<form asp-action="Open" method="post" class="row g-2 align-items-end mb-4">
+    <div class="col-auto"><label class="form-label small mb-0">Order Id</label><input name="orderId" type="number" class="form-control form-control-sm" style="width:100px" /></div>
+    <div class="col-auto">
+        <label class="form-label small mb-0">Type</label>
+        <select name="type" class="form-select form-select-sm">
+            <option value="Return">Return</option>
+            <option value="Exchange">Exchange</option>
+        </select>
+    </div>
+    <div class="col-auto"><label class="form-label small mb-0">Reason</label><input name="reason" class="form-control form-control-sm" style="width:260px" /></div>
+    <div class="col-auto"><button class="btn btn-sm btn-primary">Open case</button></div>
+</form>
+
+<ul class="nav nav-pills mb-3 flex-wrap">
+    <li class="nav-item"><a class="nav-link @(Model.Status is null ? "active" : "")" asp-action="Index">All</a></li>
+    @foreach (var s in Enum.GetValues<BikriBoost.Web.Models.Entities.ReturnStatus>())
+    {
+        <li class="nav-item"><a class="nav-link @(Model.Status == s ? "active" : "")" asp-action="Index" asp-route-status="@s">@s</a></li>
+    }
+</ul>
+
+<div class="table-responsive">
+    <table class="table table-hover bg-white">
+        <thead><tr><th>Order</th><th>Type</th><th>Status</th><th>Reason</th><th class="text-end">Logistics loss</th><th></th></tr></thead>
+        <tbody>
+        @foreach (var c in Model.Cases)
+        {
+            <tr>
+                <td>@c.Order?.OrderNumber</td>
+                <td>@c.Type</td>
+                <td>@c.Status</td>
+                <td class="small">@c.Reason</td>
+                <td class="text-end">@c.LogisticsLoss.ToString("N0")</td>
+                <td><a asp-action="Details" asp-route-id="@c.Id" class="btn btn-sm btn-outline-secondary">Open</a></td>
+            </tr>
+        }
+        </tbody>
+    </table>
+</div>

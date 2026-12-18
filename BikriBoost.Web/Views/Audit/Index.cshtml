@@ -1,0 +1,37 @@
+@model AuditIndexViewModel
+@{ ViewData["Title"] = "Audit log"; }
+
+<div class="page-head">
+    <div>
+        <h1 class="h3">Audit log</h1>
+        <p class="page-sub">Feature 15 — append-only; each row's hash chains to the one before it.</p>
+    </div>
+    <form asp-action="Verify" method="post"><button class="btn btn-outline-secondary">Verify integrity</button></form>
+</div>
+
+<form method="get" class="row g-2 mb-3">
+    <div class="col-auto"><input type="text" name="entityType" value="@Model.EntityType" class="form-control" placeholder="Entity type, e.g. ReturnCase" /></div>
+    <div class="col-auto"><input type="datetime-local" name="from" class="form-control" /></div>
+    <div class="col-auto"><input type="datetime-local" name="to" class="form-control" /></div>
+    <div class="col-auto"><button class="btn btn-outline-secondary">Filter</button></div>
+</form>
+
+<div class="table-responsive">
+    <table class="table table-hover bg-white">
+        <thead><tr><th>#</th><th>When</th><th>Who</th><th>Action</th><th>Entity</th><th>Changes</th><th>IP</th></tr></thead>
+        <tbody>
+        @foreach (var e in Model.Events)
+        {
+            <tr>
+                <td>@e.Id</td>
+                <td class="small">@e.OccurredAt.AddHours(6).ToString("d MMM yyyy, h:mm tt")</td>
+                <td>@(e.UserId != null && Model.UserNames.TryGetValue(e.UserId, out var who) ? who : "system")</td>
+                <td>@e.Action</td>
+                <td>@e.EntityType #@e.EntityId</td>
+                <td class="small text-muted" style="max-width:280px;overflow-wrap:anywhere">@e.ChangesJson</td>
+                <td class="small text-muted">@e.IpAddress</td>
+            </tr>
+        }
+        </tbody>
+    </table>
+</div>

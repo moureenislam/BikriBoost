@@ -34,10 +34,15 @@ public sealed class TestDb : IDisposable
             new Merchant { Id = Shop1, Name = "Shop One", Slug = "one" },
             new Merchant { Id = Shop2, Name = "Shop Two", Slug = "two" },
             new Merchant { Id = Shop3, Name = "Shop Three", Slug = "three" });
+
+        
+        var dayShift = new Shift { Id = 1, MerchantId = Shop1, Name = "Day shift", StartTime = new TimeOnly(9, 0), EndTime = new TimeOnly(17, 0) };
+        db.Shifts.Add(dayShift);
         db.Users.AddRange(
-            new AppUser { Id = Owner1, UserName = "o1", MerchantId = Shop1, FullName = "Owner One" },
-            new AppUser { Id = Moderator1, UserName = "m1", MerchantId = Shop1, FullName = "Mod One" },
+            new AppUser { Id = Owner1, UserName = "o1", MerchantId = Shop1, FullName = "Owner One", ShiftId = dayShift.Id },
+            new AppUser { Id = Moderator1, UserName = "m1", MerchantId = Shop1, FullName = "Mod One", ShiftId = dayShift.Id },
             new AppUser { Id = Owner2, UserName = "o2", MerchantId = Shop2, FullName = "Owner Two" });
+        
         foreach (var shop in new[] { Shop1, Shop2 })
         {
             db.Products.AddRange(
@@ -71,6 +76,12 @@ public sealed class Services
     public OrderTextParser Parser { get; }
     public OrderLifecycleService Lifecycle { get; }
     public PaymentVerificationService Payments { get; }
+    public ProductService Products { get; }
+    public AttendanceService Attendance { get; }
+    public PayrollService Payroll { get; }
+    public CommissionService Commissions { get; }
+    public ReturnService Returns { get; }
+    public AuditService Audit { get; }
 
     public Services(TestDb t)
     {
@@ -79,6 +90,12 @@ public sealed class Services
         Parser = new OrderTextParser(Db, new DistrictDetector(Db));
         Lifecycle = new OrderLifecycleService(Db);
         Payments = new PaymentVerificationService(Db);
+        Products = new ProductService(Db);
+        Attendance = new AttendanceService(Db);
+        Payroll = new PayrollService(Db);
+        Commissions = new CommissionService(Db);
+        Returns = new ReturnService(Db);
+        Audit = new AuditService(Db);
     }
 
     public async Task<int> VariantId(string sku) => (await Db.ProductVariants.FirstAsync(v => v.Sku == sku)).Id;

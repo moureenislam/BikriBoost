@@ -1,0 +1,33 @@
+@model NewProductInput
+@{ ViewData["Title"] = "New product"; }
+
+<div class="page-head"><h1 class="h3">New product</h1></div>
+
+<form asp-action="Create" method="post" class="row g-3" style="max-width:640px">
+    <div asp-validation-summary="ModelOnly" class="text-danger"></div>
+    <div class="col-12">
+        <label class="form-label">Name</label>
+        <input asp-for="Name" class="form-control" />
+        <span asp-validation-for="Name" class="text-danger"></span>
+    </div>
+    <div class="col-12">
+        <label class="form-label">Category</label>
+        <input asp-for="Category" class="form-control" placeholder="e.g. Kurti, Saree, Kids" />
+    </div>
+    <div class="col-12">
+        <label class="form-label">Description</label>
+        <textarea asp-for="Description" class="form-control" rows="3"></textarea>
+    </div>
+    <div class="col-6">
+        <label class="form-label">Base price (Tk)</label>
+        <input asp-for="BasePrice" class="form-control" type="number" step="0.01" />
+        <span asp-validation-for="BasePrice" class="text-danger"></span>
+        <div class="form-text">The usual selling price; each variant can still have its own price.</div>
+    </div>
+    <div class="col-12">
+        <button class="btn btn-primary">Create product</button>
+        <a asp-action="Index" class="btn btn-outline-secondary">Cancel</a>
+    </div>
+</form>
+
+@section Scripts { <partial name="_ValidationScriptsPartial" /> }

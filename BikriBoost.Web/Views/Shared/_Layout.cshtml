@@ -57,6 +57,33 @@
 
                     <div class="side-label">Money</div>
                     <a class="side-link @Active("Payments")" asp-controller="Payments" asp-action="Review">@Icon("wallet") Payments</a>
+                    @if (User.IsInRole("Owner") || User.IsInRole("WarehouseClerk"))
+                    {
+                         <div class="side-label">Catalogue</div>
+                         <a class="side-link @Active("Products")" asp-controller="Products" asp-action="Index">Products &amp; stock</a>
+                    }
+
+                    <div class="side-label">Team</div>
+                    <a class="side-link @Active("Attendance")" asp-controller="Attendance" asp-action="Index">Attendance &amp; shifts</a>
+                    @if (User.IsInRole("Owner"))
+                    {
+                         <a class="side-link @Active("Payroll")" asp-controller="Payroll" asp-action="Index">Payroll</a>
+                         <a class="side-link @Active("Commission")" asp-controller="Commission" asp-action="Index">Commission ledger</a>
+                    }
+                    @if (User.IsInRole("Moderator"))
+                    {
+                         <a class="side-link @Active("Commission", "Mine")" asp-controller="Commission" asp-action="Mine">My commission</a>
+                    }
+                    @if (User.IsInRole("Owner") || User.IsInRole("WarehouseClerk"))
+                    {
+                         <div class="side-label">Returns</div>
+                         <a class="side-link @Active("Returns")" asp-controller="Returns" asp-action="Index">Returns &amp; QC</a>
+                    }
+                    @if (User.IsInRole("Owner"))
+                    {
+                         <div class="side-label">Admin</div>
+                         <a class="side-link @Active("Audit")" asp-controller="Audit" asp-action="Index">Audit log</a>
+                    }
                     @if (User.IsInRole("Owner") || User.IsInRole("Marketer"))
                     {
                         <div class="side-label">Marketing</div>

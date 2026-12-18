@@ -1,0 +1,55 @@
+@model BikriBoost.Web.Models.Entities.ReturnCase
+@{ ViewData["Title"] = $"Return case #{Model.Id}"; }
+
+<div class="page-head">
+    <div>
+        <h1 class="h3">Return case #@Model.Id — @Model.Order?.OrderNumber</h1>
+        <p class="page-sub">@Model.Type · Status: <strong>@Model.Status</strong></p>
+    </div>
+</div>
+
+<p><strong>Reason:</strong> @Model.Reason</p>
+
+@if (Model.Status == BikriBoost.Web.Models.Entities.ReturnStatus.Opened)
+{
+    <form asp-action="Receive" asp-route-id="@Model.Id" method="post">
+        <button class="btn btn-primary">Mark parcel Received</button>
+    </form>
+}
+
+@if (Model.Status == BikriBoost.Web.Models.Entities.ReturnStatus.Received)
+{
+    <form asp-action="Inspect" asp-route-id="@Model.Id" method="post" class="row g-2 align-items-end" style="max-width:700px">
+        <div class="col-auto">
+            <label class="form-label small mb-0">QC grade</label>
+            <select name="grade" class="form-select form-select-sm">
+                @foreach (var g in Enum.GetNames<BikriBoost.Web.Models.Entities.QcGrade>()) { <option value="@g">@g</option> }
+            </select>
+        </div>
+        <div class="col-auto"><label class="form-label small mb-0">Logistics loss (Tk)</label><input name="logisticsLoss" type="number" step="0.01" value="0" class="form-control form-control-sm" style="width:120px" /></div>
+        <div class="col-auto"><label class="form-label small mb-0">Notes</label><input name="notes" class="form-control form-control-sm" style="width:240px" /></div>
+        <div class="col-auto"><button class="btn btn-sm btn-primary">Record inspection</button></div>
+    </form>
+    <p class="text-muted small mt-2">Only a <strong>Pass</strong> grade restocks the items; Damaged and Rejected do not.</p>
+}
+
+@if (Model.Inspection is { } insp)
+{
+    <div class="rule-box mt-3">
+        <strong>Inspection:</strong> @insp.Grade — @(insp.Restocked ? "stock was restored" : "not restocked") ·
+        @insp.Notes
+    </div>
+}
+
+@if (Model.Status == BikriBoost.Web.Models.Entities.ReturnStatus.Inspected)
+{
+    <form asp-action="Close" asp-route-id="@Model.Id" method="post" class="row g-2 align-items-end mt-3">
+        @if (Model.Type == BikriBoost.Web.Models.Entities.ReturnType.Exchange)
+        {
+            <div class="col-auto"><label class="form-label small mb-0">Replacement order Id</label><input name="exchangeOrderId" type="number" class="form-control form-control-sm" style="width:140px" /></div>
+        }
+        <div class="col-auto"><button class="btn btn-outline-secondary">Close case</button></div>
+    </form>
+}
+
+<a asp-action="Index" class="btn btn-link mt-3">Back to returns</a>

@@ -1,0 +1,51 @@
+@model ProductListViewModel
+@{ ViewData["Title"] = "Products"; }
+
+<div class="page-head">
+    <div>
+        <h1 class="h3">Products</h1>
+        <p class="page-sub">Every product and its size/colour variants (Feature 16).</p>
+    </div>
+    <a class="btn btn-primary" asp-action="Create">+ New product</a>
+</div>
+
+<form method="get" class="row g-2 mb-3">
+    <div class="col-auto">
+        <input type="text" name="search" value="@Model.Search" class="form-control" placeholder="Search name or SKU" />
+    </div>
+    <div class="col-auto">
+        <select name="category" class="form-select">
+            <option value="">All categories</option>
+            @foreach (var c in Model.Categories)
+            {
+                <option value="@c" selected="@(c == Model.Category)">@c</option>
+            }
+        </select>
+    </div>
+    <div class="col-auto"><button class="btn btn-outline-secondary">Filter</button></div>
+</form>
+
+@if (Model.Products.Count == 0)
+{
+    <p class="text-muted">No products yet.</p>
+}
+else
+{
+    <div class="table-responsive">
+        <table class="table table-hover bg-white">
+            <thead><tr><th>Product</th><th>Category</th><th>Variants</th><th class="text-end">Total stock</th><th class="text-end">Locked variants</th></tr></thead>
+            <tbody>
+                @foreach (var p in Model.Products)
+                {
+                    <tr>
+                        <td><a asp-action="Details" asp-route-id="@p.Id">@p.Name</a></td>
+                        <td>@(p.Category ?? "—")</td>
+                        <td>@p.Variants.Count</td>
+                        <td class="text-end">@p.Variants.Sum(v => v.Stock)</td>
+                        <td class="text-end">@p.Variants.Count(v => v.IsLockedOut)</td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+}

@@ -1,0 +1,42 @@
+@model BikriBoost.Web.Models.Entities.PayrollRun
+@{ ViewData["Title"] = $"Payroll {Model.PeriodYear}-{Model.PeriodMonth:D2}"; }
+
+<div class="page-head">
+    <div>
+        <h1 class="h3">Payroll — @Model.PeriodYear-@Model.PeriodMonth.ToString("D2")</h1>
+        <p class="page-sub">Status: <strong>@Model.Status</strong>@(Model.SupersedesRunId is int sid ? $" · supersedes run #{sid}" : "")</p>
+    </div>
+    <div class="d-flex gap-2">
+        @if (Model.Status == BikriBoost.Web.Models.Entities.PayrollRunStatus.Draft)
+        {
+            <form asp-action="Approve" asp-route-id="@Model.Id" method="post"><button class="btn btn-primary">Approve &amp; lock</button></form>
+        }
+        @if (Model.Status != BikriBoost.Web.Models.Entities.PayrollRunStatus.Superseded)
+        {
+            <form asp-action="Correct" asp-route-id="@Model.Id" method="post"><button class="btn btn-outline-secondary">Open a corrected run</button></form>
+        }
+    </div>
+</div>
+
+<div class="table-responsive">
+    <table class="table table-hover bg-white">
+        <thead><tr><th>Staff</th><th class="text-end">Base</th><th class="text-end">Days worked</th><th class="text-end">Unpaid absences</th><th class="text-end">OT hrs</th><th class="text-end">OT pay</th><th class="text-end">Deductions</th><th class="text-end">Commission</th><th class="text-end">Net pay</th></tr></thead>
+        <tbody>
+        @foreach (var p in Model.Payslips)
+        {
+            <tr>
+                <td>@p.User?.FullName</td>
+                <td class="text-end">@p.BasePay.ToString("N0")</td>
+                <td class="text-end">@p.DaysWorked</td>
+                <td class="text-end">@p.UnpaidAbsences</td>
+                <td class="text-end">@p.OvertimeHours</td>
+                <td class="text-end">@p.OvertimePay.ToString("N0")</td>
+                <td class="text-end">@p.Deductions.ToString("N0")</td>
+                <td class="text-end">@p.CommissionTotal.ToString("N0")</td>
+                <td class="text-end fw-semibold">@p.NetPay.ToString("N0")</td>
+            </tr>
+        }
+        </tbody>
+    </table>
+</div>
+<a asp-action="Index" class="btn btn-outline-secondary">Back</a>
