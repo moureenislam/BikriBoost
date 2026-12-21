@@ -13,8 +13,11 @@ namespace BikriBoost.Web.Models.Services;
 /// just because an order's status became Returned. This closes the gap OrderLifecycleService (5)
 /// deliberately leaves open (see its MarkReturnedAsync comment: "stock comes back only after QC
 /// inspection (Feature 11)").
+///
+/// An Exchange case gets its replacement order automatically when it is closed: a new Pending order
+/// with the same customer, address and items, which then follows the normal order lifecycle (5).
 /// </summary>
-public class ReturnService(AppDbContext db)
+public class ReturnService(AppDbContext db, OrderService orders)
 {
     public Task<List<ReturnCase>> ListAsync(ReturnStatus? status = null) =>
         db.ReturnCases.Include(r => r.Order).Include(r => r.Inspection)
@@ -90,6 +93,7 @@ public class ReturnService(AppDbContext db)
                     StockAfter = v.Stock, OrderId = returnCase.OrderId, UserId = userId,
                     Note = $"Restocked after QC pass on return case #{returnCase.Id}.",
                 });
+                await StockLockout.ApplyAsync(db, v, userId, returnCase.OrderId); // Feature 16: unlock if back above the threshold
             }
         }
 
@@ -105,17 +109,56 @@ public class ReturnService(AppDbContext db)
         await tx.CommitAsync();
     }
 
-    public async Task CloseAsync(int returnCaseId, int? exchangeOrderId)
+    /// <summary>
+    /// Closes an inspected case. For an Exchange, pass the replacement order's Id, or leave it null to
+    /// have a new Pending replacement order created automatically from the original order.
+    /// Returns the replacement order's Id for an exchange, otherwise null.
+    /// </summary>
+    public async Task<int?> CloseAsync(int returnCaseId, int? exchangeOrderId, string userId)
     {
-        var returnCase = await db.ReturnCases.FirstOrDefaultAsync(r => r.Id == returnCaseId)
+        var returnCase = await db.ReturnCases
+            .Include(r => r.Order).ThenInclude(o => o!.Items)
+            .FirstOrDefaultAsync(r => r.Id == returnCaseId)
             ?? throw new RuleViolationException("Return case not found.");
         if (returnCase.Status != ReturnStatus.Inspected)
             throw new RuleViolationException("Only an Inspected case can be closed.");
-        if (returnCase.Type == ReturnType.Exchange && exchangeOrderId is null)
-            throw new RuleViolationException("An exchange must record the replacement order before it is closed.");
+
+        if (returnCase.Type == ReturnType.Exchange)
+        {
+            if (exchangeOrderId is int givenId)
+            {
+                if (givenId == returnCase.OrderId || !await db.Orders.AnyAsync(o => o.Id == givenId))
+                    throw new RuleViolationException("That replacement order was not found.");
+            }
+            else
+            {
+                exchangeOrderId = await CreateReplacementOrderAsync(returnCase, userId);
+            }
+        }
 
         returnCase.Status = ReturnStatus.Closed;
-        returnCase.ExchangeOrderId = exchangeOrderId;
+        returnCase.ExchangeOrderId = returnCase.Type == ReturnType.Exchange ? exchangeOrderId : null;
         await db.SaveChangesAsync();
+        return returnCase.ExchangeOrderId;
+    }
+
+    /// <summary>Copies the original order into a new Pending order. No commission is earned on a replacement.</summary>
+    private async Task<int> CreateReplacementOrderAsync(ReturnCase returnCase, string userId)
+    {
+        var original = returnCase.Order!;
+        var replacement = await orders.CreateAsync(new NewOrderInput
+        {
+            Name = original.ShippingName,
+            Phone = original.ShippingPhone,
+            Address = original.ShippingAddress,
+            DistrictId = original.DistrictId,
+            ThanaId = original.ThanaId,
+            DeliveryCharge = original.DeliveryCharge,
+            Items = original.Items.Select(i => new NewOrderLine { ProductVariantId = i.ProductVariantId, Quantity = i.Quantity }).ToList(),
+        }, userId);
+
+        replacement.AttributedModeratorUserId = null; // the sale was already counted on the original order
+        await db.SaveChangesAsync();
+        return replacement.Id;
     }
 }

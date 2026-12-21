@@ -85,22 +85,23 @@ public class Feature11Tests : IDisposable
     }
 
     [Fact]
-    public async Task Closing_before_inspection_is_refused_and_an_exchange_needs_a_replacement_order()
+    public async Task Closing_before_inspection_is_refused_and_an_exchange_can_link_an_existing_replacement()
     {
         var order = await ReturnedOrderAsync();
         var returnCase = await _s.Returns.OpenAsync(order.Id, ReturnType.Exchange, "wrong colour", TestDb.Owner1);
 
-        var e1 = await Assert.ThrowsAsync<RuleViolationException>(() => _s.Returns.CloseAsync(returnCase.Id, null));
+        var e1 = await Assert.ThrowsAsync<RuleViolationException>(() => _s.Returns.CloseAsync(returnCase.Id, null, TestDb.Owner1));
         Assert.Contains("Inspected case can be closed", e1.Message);
 
         await _s.Returns.ReceiveAsync(returnCase.Id);
         await _s.Returns.InspectAsync(returnCase.Id, QcGrade.Pass, null, 0, TestDb.Owner1);
 
-        var e2 = await Assert.ThrowsAsync<RuleViolationException>(() => _s.Returns.CloseAsync(returnCase.Id, null));
-        Assert.Contains("replacement order", e2.Message);
+        var e2 = await Assert.ThrowsAsync<RuleViolationException>(() => _s.Returns.CloseAsync(returnCase.Id, 99999, TestDb.Owner1));
+        Assert.Contains("replacement order was not found", e2.Message);
 
         var replacement = await _s.NewOrderAsync();
-        await _s.Returns.CloseAsync(returnCase.Id, replacement.Id);
+        var linked = await _s.Returns.CloseAsync(returnCase.Id, replacement.Id, TestDb.Owner1);
+        Assert.Equal(replacement.Id, linked);
         Assert.Equal(ReturnStatus.Closed, (await _s.Db.ReturnCases.AsNoTracking().FirstAsync(r => r.Id == returnCase.Id)).Status);
     }
 }

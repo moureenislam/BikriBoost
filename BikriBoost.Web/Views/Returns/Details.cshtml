@@ -46,10 +46,19 @@
     <form asp-action="Close" asp-route-id="@Model.Id" method="post" class="row g-2 align-items-end mt-3">
         @if (Model.Type == BikriBoost.Web.Models.Entities.ReturnType.Exchange)
         {
-            <div class="col-auto"><label class="form-label small mb-0">Replacement order Id</label><input name="exchangeOrderId" type="number" class="form-control form-control-sm" style="width:140px" /></div>
+            <div class="col-auto">
+                <label class="form-label small mb-0">Replacement order Id (optional)</label>
+                <input name="exchangeOrderId" type="number" class="form-control form-control-sm" style="width:160px" placeholder="leave empty" />
+            </div>
+            <div class="col-12 small text-muted">Leave it empty and a new Pending replacement order with the same customer and items is created for you.</div>
         }
         <div class="col-auto"><button class="btn btn-outline-secondary">Close case</button></div>
     </form>
+}
+
+@if (Model.ExchangeOrderId is int replacementId)
+{
+    <p class="mt-3">Replacement order: <a asp-controller="Orders" asp-action="Details" asp-route-id="@replacementId">open order #@replacementId</a></p>
 }
 
 <a asp-action="Index" class="btn btn-link mt-3">Back to returns</a>

@@ -96,7 +96,7 @@ public sealed class Services
         Attendance = new AttendanceService(Db);
         Payroll = new PayrollService(Db);
         Commissions = new CommissionService(Db);
-        Returns = new ReturnService(Db);
+        Returns = new ReturnService(Db, Orders);
         Audit = new AuditService(Db);
         Metrics = new ModeratorMetricsService(Db);
         Staff = new StaffService(Db, t.Merchant, Audit);
