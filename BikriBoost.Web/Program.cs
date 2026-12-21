@@ -89,6 +89,7 @@ app.UseHttpsRedirection();
 app.UseRouting();
 
 app.UseAuthentication();
+app.UseActiveAccountCheck(); // Feature 15: switched-off accounts are signed out on every page
 app.UseAuthorization();
 
 app.MapStaticAssets();

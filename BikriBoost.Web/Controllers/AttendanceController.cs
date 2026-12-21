@@ -36,42 +36,51 @@ public class AttendanceController(AppDbContext db, AttendanceService attendance)
     [HttpPost, ValidateAntiForgeryToken]
     public async Task<IActionResult> CheckIn()
     {
-        await TryRunAsync(() => attendance.CheckInAsync(UserId), "Checked in.");
+        if (await TryRunAsync(() => attendance.CheckInAsync(UserId), "Checked in."))
+            await AuditAsync(AuditAction.Create, "Attendance", UserId, new { checkIn = DateTime.UtcNow.AddHours(6) });
         return RedirectToAction(nameof(Index));
     }
 
     [HttpPost, ValidateAntiForgeryToken]
     public async Task<IActionResult> CheckOut()
     {
-        await TryRunAsync(() => attendance.CheckOutAsync(UserId), "Checked out.");
+        if (await TryRunAsync(() => attendance.CheckOutAsync(UserId), "Checked out."))
+            await AuditAsync(AuditAction.Update, "Attendance", UserId, new { checkOut = DateTime.UtcNow.AddHours(6) });
         return RedirectToAction(nameof(Index));
     }
 
     [HttpPost, Authorize(Roles = Owner), ValidateAntiForgeryToken]
     public async Task<IActionResult> CreateShift(string name, TimeOnly start, TimeOnly end)
     {
-        await TryRunAsync(() => attendance.CreateShiftAsync(name, start, end), "Shift created.");
+        await TryRunAsync(async () =>
+        {
+            var shift = await attendance.CreateShiftAsync(name, start, end);
+            await AuditAsync(AuditAction.Create, "Shift", shift.Id, new { shift.Name, start, end });
+        }, "Shift created.");
         return RedirectToAction(nameof(Index));
     }
 
     [HttpPost, Authorize(Roles = Owner), ValidateAntiForgeryToken]
     public async Task<IActionResult> AssignShift(string userId, int shiftId)
     {
-        await TryRunAsync(() => attendance.AssignShiftAsync(userId, shiftId), "Shift assigned.");
+        if (await TryRunAsync(() => attendance.AssignShiftAsync(userId, shiftId), "Shift assigned."))
+            await AuditAsync(AuditAction.Update, "Staff", userId, new { shiftId });
         return RedirectToAction(nameof(Index));
     }
 
     [HttpPost, Authorize(Roles = Owner), ValidateAntiForgeryToken]
     public async Task<IActionResult> MarkStatus(string userId, DateOnly date, AttendanceStatus status)
     {
-        await TryRunAsync(() => attendance.MarkStatusAsync(userId, date, status, UserId), "Attendance recorded.");
+        if (await TryRunAsync(() => attendance.MarkStatusAsync(userId, date, status, UserId), "Attendance recorded."))
+            await AuditAsync(AuditAction.Create, "Attendance", userId, new { date, status });
         return RedirectToAction(nameof(Index));
     }
 
     [HttpPost, Authorize(Roles = Owner), ValidateAntiForgeryToken]
     public async Task<IActionResult> Correct(int id, AttendanceStatus status, DateTime? checkIn, DateTime? checkOut, string reason)
     {
-        await TryRunAsync(() => attendance.CorrectAsync(id, status, checkIn, checkOut, reason, UserId), "Attendance corrected.");
+        if (await TryRunAsync(() => attendance.CorrectAsync(id, status, checkIn, checkOut, reason, UserId), "Attendance corrected."))
+            await AuditAsync(AuditAction.Update, "Attendance", id, new { status, checkIn, checkOut, reason });
         return RedirectToAction(nameof(Index));
     }
 }

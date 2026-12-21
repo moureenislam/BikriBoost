@@ -45,6 +45,7 @@ public class OrdersController(
             .Include(o => o.PaymentClaims)
             .FirstOrDefaultAsync(o => o.Id == id);
         if (order is null) return NotFound();
+        await AuditAsync(AuditAction.Read, nameof(Order), order.Id, new { order.OrderNumber, viewed = "customer name, phone and address" });
 
         var vm = new OrderDetailsViewModel
         {
@@ -115,6 +116,7 @@ public class OrdersController(
                (DateTime?)d.CreatedAt).FirstOrDefaultAsync();
                       if (draftCreatedAt is { } dcat) await metrics.RecordResponseAsync(UserId, order.CreatedAt, order.CreatedAt- dcat);
             }
+            await AuditAsync(AuditAction.Create, nameof(Order), order.Id, new { order.OrderNumber, order.Total, status = "Pending" });
             TempData["Success"] = $"Order {order.OrderNumber} created (Pending).";
             return RedirectToAction(nameof(Details), new { id = order.Id });
         
@@ -144,7 +146,8 @@ public class OrdersController(
             Districts = new SelectList(await db.Districts.OrderBy(d => d.NameEn).ToListAsync(), "Id", "NameEn"),
             Thanas = new SelectList(thanas.Select(t => new { t.Id, Name = $"{t.NameEn} ({t.District!.NameEn})" }), "Id", "Name"),
             Variants = variants.Select(v => new SelectListItem(
-                $"{v.Product!.Name} {OrderTextParser.VariantLabel(v)} · {v.Sku} · Tk {v.Price:N0} · {v.Available} available",
+                $"{v.Product!.Name} {OrderTextParser.VariantLabel(v)} · {v.Sku} · Tk {v.Price:N0} · " +
+                (v.IsLockedOut ? "OUT OF STOCK (locked)" : $"{v.Available} available"),
                 v.Id.ToString())).ToList(),
         };
     }
@@ -157,6 +160,7 @@ public class OrdersController(
         var ok = await TryRunAsync(() => lifecycle.ConfirmAsync(id, UserId), "Order confirmed and stock reserved.");
         if (ok)
         {
+            await AuditAsync(AuditAction.Update, nameof(Order), id, new { status = "Confirmed" });
             var modId = await db.Orders.Where(o => o.Id == id).Select(o => o.AttributedModeratorUserId).FirstOrDefaultAsync();
             if (modId is not null) await metrics.RecordOrderConfirmedAsync(modId, DateTime.UtcNow);
         }
@@ -167,15 +171,17 @@ public class OrdersController(
     [HttpPost, Authorize(Roles = $"{Owner},{Moderator}"), ValidateAntiForgeryToken]
     public async Task<IActionResult> Cancel(int id, string? note)
     {
-        await TryRunAsync(() => lifecycle.CancelAsync(id, UserId, note), "Order cancelled; any reserved stock was released.");
+        if (await TryRunAsync(() => lifecycle.CancelAsync(id, UserId, note), "Order cancelled; any reserved stock was released."))
+            await AuditAsync(AuditAction.Update, nameof(Order), id, new { status = "Cancelled", note });
         return RedirectToAction(nameof(Details), new { id });
     }
 
     [HttpPost, Authorize(Roles = $"{Owner},{Moderator},{WarehouseClerk}"), ValidateAntiForgeryToken]
     public async Task<IActionResult> Dispatch(int id, int courierId, string consignmentId, decimal deliveryCharge)
     {
-        await TryRunAsync(() => lifecycle.DispatchAsync(id, courierId, consignmentId, deliveryCharge, UserId),
-            "Order dispatched; stock left the warehouse.");
+        if (await TryRunAsync(() => lifecycle.DispatchAsync(id, courierId, consignmentId, deliveryCharge, UserId),
+            "Order dispatched; stock left the warehouse."))
+            await AuditAsync(AuditAction.Update, nameof(Order), id, new { status = "Dispatched", courierId, consignmentId, deliveryCharge });
         return RedirectToAction(nameof(Details), new { id });
     }
 
@@ -183,14 +189,16 @@ public class OrdersController(
     [HttpPost, Authorize(Roles = $"{Owner},{Moderator},{WarehouseClerk}"), ValidateAntiForgeryToken]
     public async Task<IActionResult> MarkDelivered(int id)
     {
-        await TryRunAsync(() => lifecycle.MarkDeliveredAsync(id, UserId, IsOwner), "Order marked Delivered.");
+        if (await TryRunAsync(() => lifecycle.MarkDeliveredAsync(id, UserId, IsOwner), "Order marked Delivered."))
+            await AuditAsync(AuditAction.Update, nameof(Order), id, new { status = "Delivered" });
         return RedirectToAction(nameof(Details), new { id });
     }
 
     [HttpPost, Authorize(Roles = $"{Owner},{Moderator},{WarehouseClerk}"), ValidateAntiForgeryToken]
     public async Task<IActionResult> MarkReturned(int id, string? note)
     {
-        await TryRunAsync(() => lifecycle.MarkReturnedAsync(id, UserId, IsOwner, note), "Order marked Returned.");
+        if (await TryRunAsync(() => lifecycle.MarkReturnedAsync(id, UserId, IsOwner, note), "Order marked Returned."))
+            await AuditAsync(AuditAction.Update, nameof(Order), id, new { status = "Returned", note });
         return RedirectToAction(nameof(Details), new { id });
     }
 }

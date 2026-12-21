@@ -10,9 +10,26 @@
 </div>
 
 <form method="get" class="row g-2 mb-3">
-    <div class="col-auto"><input type="text" name="entityType" value="@Model.EntityType" class="form-control" placeholder="Entity type, e.g. ReturnCase" /></div>
-    <div class="col-auto"><input type="datetime-local" name="from" class="form-control" /></div>
-    <div class="col-auto"><input type="datetime-local" name="to" class="form-control" /></div>
+    <div class="col-auto">
+        <select name="userId" class="form-select">
+            <option value="">Everyone</option>
+            @foreach (var u in Model.UserNames.OrderBy(x => x.Value))
+            {
+                <option value="@u.Key" selected="@(u.Key == Model.UserId ? "selected" : null)">@u.Value</option>
+            }
+        </select>
+    </div>
+    <div class="col-auto">
+        <select name="entityType" class="form-select">
+            <option value="">All record types</option>
+            @foreach (var t in new[] { "Order", "Payment", "Product", "ProductVariant", "ReturnCase", "Shift", "Attendance", "Salary", "PayrollRun", "Payslip", "Staff", "StaffRole" })
+            {
+                <option value="@t" selected="@(t == Model.EntityType ? "selected" : null)">@t</option>
+            }
+        </select>
+    </div>
+    <div class="col-auto"><input type="datetime-local" name="from" value="@Model.From?.ToString("yyyy-MM-ddTHH:mm")" class="form-control" title="From (Bangladesh time)" /></div>
+    <div class="col-auto"><input type="datetime-local" name="to" value="@Model.To?.ToString("yyyy-MM-ddTHH:mm")" class="form-control" title="To (Bangladesh time)" /></div>
     <div class="col-auto"><button class="btn btn-outline-secondary">Filter</button></div>
 </form>
 

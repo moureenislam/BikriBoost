@@ -10,12 +10,15 @@ namespace BikriBoost.Web.Controllers;
 [Authorize(Roles = Owner)]
 public class AuditController(AuditService audit) : AppController
 {
-    public async Task<IActionResult> Index(string? entityType, DateTime? from, DateTime? to)
+    public async Task<IActionResult> Index(string? entityType, string? userId, DateTime? from, DateTime? to)
     {
+        entityType = string.IsNullOrWhiteSpace(entityType) ? null : entityType.Trim();
+        userId = string.IsNullOrWhiteSpace(userId) ? null : userId;
+        // The form sends Bangladesh time (UTC+6); the log stores UTC.
         return View(new AuditIndexViewModel
         {
-            EntityType = entityType, From = from, To = to,
-            Events = await audit.ListAsync(entityType, null, from, to),
+            EntityType = entityType, UserId = userId, From = from, To = to,
+            Events = await audit.ListAsync(entityType, userId, from?.AddHours(-6), to?.AddHours(-6)),
             UserNames = await audit.UserNamesAsync(),
         });
     }

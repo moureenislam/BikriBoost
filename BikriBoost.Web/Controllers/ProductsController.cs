@@ -1,4 +1,5 @@
 using BikriBoost.Web.Models.Data;
+using BikriBoost.Web.Models.Entities;
 using BikriBoost.Web.Models.Services;
 using BikriBoost.Web.ViewModels;
 using Microsoft.AspNetCore.Authorization;
@@ -43,6 +44,7 @@ public class ProductsController(ProductService products) : AppController
         {
             var product = await products.CreateProductAsync(form.Name, form.Description, form.Category, form.BasePrice);
             TempData["NewProductId"] = product.Id;
+            await AuditAsync(AuditAction.Create, nameof(Product), product.Id, new { product.Name, product.Category, product.BasePrice });
         }, "Product created. Add its first variant (size/colour) below.");
         if (!ok) return View(form);
         return RedirectToAction(nameof(Details), new { id = TempData["NewProductId"] });
@@ -57,33 +59,40 @@ public class ProductsController(ProductService products) : AppController
             if (product is null) return NotFound();
             return View("Details", new ProductDetailsViewModel { Product = product, NewVariant = form });
         }
-        await TryRunAsync(() => products.CreateVariantAsync(productId, form.Sku, form.Size, form.Color,
-            form.Material, form.Price, form.CostPrice, form.InitialStock, form.SafetyThreshold, UserId),
-            $"Variant {form.Sku.Trim().ToUpperInvariant()} added.");
+        await TryRunAsync(async () =>
+        {
+            var v = await products.CreateVariantAsync(productId, form.Sku, form.Size, form.Color,
+                form.Material, form.Price, form.CostPrice, form.InitialStock, form.SafetyThreshold, UserId);
+            await AuditAsync(AuditAction.Create, nameof(ProductVariant), v.Id,
+                new { v.Sku, v.Size, v.Color, v.Material, v.Price, v.CostPrice, v.Stock, v.SafetyThreshold });
+        }, $"Variant {form.Sku.Trim().ToUpperInvariant()} added.");
         return RedirectToAction(nameof(Details), new { id = productId });
     }
 
     [HttpPost, ValidateAntiForgeryToken]
     public async Task<IActionResult> EditVariant(int id, int productId, EditVariantInput form)
     {
-        await TryRunAsync(() => products.UpdateVariantAsync(id, form.Price, form.CostPrice, form.SafetyThreshold),
-            "Variant updated.");
+        if (await TryRunAsync(() => products.UpdateVariantAsync(id, form.Price, form.CostPrice, form.SafetyThreshold, UserId),
+            "Variant updated."))
+            await AuditAsync(AuditAction.Update, nameof(ProductVariant), id, new { form.Price, form.CostPrice, form.SafetyThreshold });
         return RedirectToAction(nameof(Details), new { id = productId });
     }
 
     [HttpPost, ValidateAntiForgeryToken]
     public async Task<IActionResult> AdjustStock(int id, int productId, AdjustStockInput form)
     {
-        await TryRunAsync(() => products.AdjustStockAsync(id, form.Delta, form.Note, UserId),
-            "Stock updated.");
+        if (await TryRunAsync(() => products.AdjustStockAsync(id, form.Delta, form.Note, UserId),
+            "Stock updated."))
+            await AuditAsync(AuditAction.Update, nameof(ProductVariant), id, new { stockChange = form.Delta, form.Note });
         return RedirectToAction(nameof(Details), new { id = productId });
     }
 
     [HttpPost, ValidateAntiForgeryToken]
     public async Task<IActionResult> ToggleLock(int id, int productId, bool locked, string? reason)
     {
-        await TryRunAsync(() => products.SetLockAsync(id, locked, reason, UserId),
-            locked ? "Variant locked out of new orders." : "Variant unlocked.");
+        if (await TryRunAsync(() => products.SetLockAsync(id, locked, reason, UserId),
+            locked ? "Variant locked out of new orders." : "Variant unlocked."))
+            await AuditAsync(AuditAction.Update, nameof(ProductVariant), id, new { lockedOut = locked, reason });
         return RedirectToAction(nameof(Details), new { id = productId });
     }
 }

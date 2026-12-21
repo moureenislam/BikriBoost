@@ -3,30 +3,66 @@
 
 <div class="page-head">
     <h1 class="h3">Staff &amp; roles</h1>
-    <p class="page-sub">Feature 15 — change a staff member's role; every change is written to the audit log.</p>
+    <p class="page-sub">Feature 15 — add staff, change roles and switch accounts off or on. Every change is written to the audit log.</p>
+</div>
+
+<div class="card mb-4">
+    <div class="card-body">
+        <h2 class="h6">Add a staff member</h2>
+        <form asp-action="Add" method="post" class="row g-2 align-items-end">
+            <div class="col-md-3"><label class="form-label small mb-0">Full name</label><input name="fullName" class="form-control form-control-sm" required /></div>
+            <div class="col-md-3"><label class="form-label small mb-0">Email (used to sign in)</label><input name="email" type="email" class="form-control form-control-sm" required /></div>
+            <div class="col-md-2"><label class="form-label small mb-0">Temporary password</label><input name="password" type="text" class="form-control form-control-sm" required /></div>
+            <div class="col-md-2">
+                <label class="form-label small mb-0">Role</label>
+                <select name="role" class="form-select form-select-sm">
+                    @foreach (var r in Model.AssignableRoles) { <option value="@r">@r</option> }
+                </select>
+            </div>
+            <div class="col-md-2"><button class="btn btn-sm btn-primary w-100">Add staff</button></div>
+        </form>
+        <p class="text-muted small mt-2 mb-0">Password: at least 8 characters, with an upper-case letter, a lower-case letter, a digit and a symbol.</p>
+    </div>
 </div>
 
 <div class="table-responsive">
     <table class="table table-hover bg-white">
-        <thead><tr><th>Name</th><th>Email</th><th>Current role</th><th>Change to</th></tr></thead>
+        <thead><tr><th>Name</th><th>Email</th><th>Current role</th><th>Account</th><th>Change role to</th><th></th></tr></thead>
         <tbody>
         @foreach (var s in Model.Staff)
         {
-            <tr>
-                <td>@s.FullName</td>
+            var isMe = s.Id == Model.CurrentUserId;
+            <tr class="@(s.IsActive ? "" : "text-muted")">
+                <td>@s.FullName @(isMe ? "(you)" : "")</td>
                 <td class="small text-muted">@s.Email</td>
                 <td><span class="badge bg-secondary">@(s.Role ?? "none")</span></td>
+                <td>@(s.IsActive ? Html.Raw("<span class='badge text-bg-success'>On</span>") : Html.Raw("<span class='badge text-bg-danger'>Off</span>"))</td>
                 <td>
-                    <form asp-action="ChangeRole" method="post" class="d-flex gap-2">
-                        <input type="hidden" name="targetUserId" value="@s.Id" />
-                        <select name="newRole" class="form-select form-select-sm" style="width:auto">
-                            @foreach (var r in Model.AssignableRoles)
-                            {
-                                <option value="@r" selected="@(r == s.Role ? "selected" : null)">@r</option>
-                            }
-                        </select>
-                        <button class="btn btn-sm btn-outline-secondary">Change</button>
-                    </form>
+                    @if (!isMe)
+                    {
+                        <form asp-action="ChangeRole" method="post" class="d-flex gap-2">
+                            <input type="hidden" name="targetUserId" value="@s.Id" />
+                            <select name="newRole" class="form-select form-select-sm" style="width:auto">
+                                @foreach (var r in Model.AssignableRoles)
+                                {
+                                    <option value="@r" selected="@(r == s.Role ? "selected" : null)">@r</option>
+                                }
+                            </select>
+                            <button class="btn btn-sm btn-outline-secondary">Change</button>
+                        </form>
+                    }
+                </td>
+                <td>
+                    @if (!isMe)
+                    {
+                        <form asp-action="SetActive" method="post">
+                            <input type="hidden" name="targetUserId" value="@s.Id" />
+                            <input type="hidden" name="active" value="@(s.IsActive ? "false" : "true")" />
+                            <button class="btn btn-sm @(s.IsActive ? "btn-outline-danger" : "btn-outline-success")">
+                                @(s.IsActive ? "Switch off" : "Switch on")
+                            </button>
+                        </form>
+                    }
                 </td>
             </tr>
         }
