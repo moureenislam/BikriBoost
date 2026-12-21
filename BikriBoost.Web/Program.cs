@@ -40,6 +40,7 @@ builder.Services.AddScoped<OrderTextParser>();
 builder.Services.AddScoped<OrderService>();
 builder.Services.AddScoped<OrderLifecycleService>();
 builder.Services.AddScoped<PaymentVerificationService>();
+builder.Services.AddScoped<FraudRegistryService>();   // Feature 7
 builder.Services.AddScoped<ProductService>();
 builder.Services.AddScoped<AttendanceService>();
 builder.Services.AddScoped<PayrollService>();

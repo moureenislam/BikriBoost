@@ -20,7 +20,8 @@ public class OrdersController(
     OrderTextParser parser,
     OrderLifecycleService lifecycle,
     OrderService orders, 
-    ModeratorMetricsService metrics) : AppController
+    ModeratorMetricsService metrics,
+    FraudRegistryService registry) : AppController
 {
     public async Task<IActionResult> Index(OrderStatus? status)
     {
@@ -59,6 +60,8 @@ public class OrdersController(
             CourierName = order.Shipment?.Courier?.Name,
             Payments = order.PaymentClaims.OrderByDescending(p => p.CreatedAt).ToList(),
             IsOwner = IsOwner,
+            FraudReport = await db.FraudReports.FirstOrDefaultAsync(r => r.MerchantId == order.MerchantId && r.OrderId == order.Id),
+            Registry = await registry.LookupAsync(order.ShippingPhone, excludeMerchantId: order.MerchantId),
         };
         return View(vm);
     }

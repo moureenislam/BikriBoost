@@ -47,6 +47,11 @@ public class OrderDetailsViewModel
         && !Payments.Any(p => p.Status == PaymentClaimStatus.Pending);
     public bool CanSubmitPayment => Order.AdvanceDue > 0 && !Payments.Any(p => p.Status == PaymentClaimStatus.Pending)
         && Order.Status is OrderStatus.Pending or OrderStatus.Confirmed;
+
+    /// <summary>Feature 7: this shop's report on the order (if any) and what other shops reported about the number.</summary>
+    public FraudReport? FraudReport { get; set; }
+    public RegistryLookup? Registry { get; set; }
+    public bool CanReport => FraudReport is null && Order.Status is OrderStatus.Returned or OrderStatus.Cancelled;
 }
 
 /// <summary>Payments/Review: TrxIDs waiting for the owner (Feature 4).</summary>

@@ -3,6 +3,7 @@ using BikriBoost.Web.Models.Entities;
 using BikriBoost.Web.Models.Services;
 using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Configuration;
 
 namespace BikriBoost.Tests;
 
@@ -23,6 +24,9 @@ public sealed class TestDb : IDisposable
 
     private readonly SqliteConnection _connection = new("DataSource=:memory:");
     public FakeMerchant Merchant { get; } = new(Shop1);
+    public IConfiguration Config { get; } = new ConfigurationBuilder()
+        .AddInMemoryCollection(new Dictionary<string, string?> { ["FraudRegistry:HmacSecret"] = "test-secret" })
+        .Build();
 
     public TestDb()
     {
@@ -74,6 +78,7 @@ public sealed class Services
     public AppDbContext Db { get; }
     public OrderService Orders { get; }
     public OrderTextParser Parser { get; }
+    public FraudRegistryService Registry { get; }
     public OrderLifecycleService Lifecycle { get; }
     public PaymentVerificationService Payments { get; }
     public ProductService Products { get; }
@@ -88,7 +93,8 @@ public sealed class Services
     public Services(TestDb t)
     {
         Db = t.NewContext();
-        Orders = new OrderService(Db, t.Merchant);
+        Registry = new FraudRegistryService(Db, t.Merchant, t.Config);
+        Orders = new OrderService(Db, Registry, t.Merchant);
         Parser = new OrderTextParser(Db, new DistrictDetector(Db));
         Lifecycle = new OrderLifecycleService(Db);
         Payments = new PaymentVerificationService(Db);

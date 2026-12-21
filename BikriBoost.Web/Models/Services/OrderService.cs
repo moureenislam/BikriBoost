@@ -8,7 +8,7 @@ namespace BikriBoost.Web.Models.Services;
 /// Turns a checked draft (Feature 2) into a Pending order: finds or creates the customer by phone,
 /// and prices the items. The new order starts as Pending.
 /// </summary>
-public class OrderService(AppDbContext db, ICurrentMerchant currentMerchant)
+public class OrderService(AppDbContext db, FraudRegistryService registry, ICurrentMerchant currentMerchant)
 {
     public const decimal DhakaDeliveryCharge = 70m;
     public const decimal OutsideDhakaDeliveryCharge = 130m;
@@ -50,7 +50,7 @@ public class OrderService(AppDbContext db, ICurrentMerchant currentMerchant)
         var customer = await db.Customers.FirstOrDefaultAsync(c => c.Phone == phone);
         if (customer is null)
         {
-            customer = new Customer { MerchantId = merchantId, Phone = phone };
+            customer = new Customer { MerchantId = merchantId, Phone = phone, PhoneHmac = registry.Hash(phone) }; // Feature 7
             db.Customers.Add(customer);
         }
         customer.Name = input.Name.Trim();

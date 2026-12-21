@@ -159,5 +159,28 @@
                 </form>
             }
         </div>
+
+        <div class="card card-body mb-3">
+            <h2 class="h6">Fraud registry <span class="text-muted fw-normal small">(Feature 7)</span></h2>
+            <div class="small text-muted">
+                Other shops: <strong>@(Model.Registry?.ActiveReports ?? 0)</strong> active report(s),
+                <strong>@(Model.Registry?.Refusals ?? 0)</strong> refusal(s), from <strong>@(Model.Registry?.Shops ?? 0)</strong> shop(s).
+            </div>
+            @if (Model.FraudReport is { } fr)
+            {
+                <div class="small mt-2">Reported by this shop: <strong>@FraudRegistryService.ReasonLabels[fr.Reason]</strong> (@fr.Status)</div>
+            }
+            else if (Model.CanReport && Model.IsOwner)
+            {
+                <form asp-controller="FraudRegistry" asp-action="Report" method="post" class="input-group input-group-sm mt-2">
+                    <input type="hidden" name="orderId" value="@o.Id" />
+                    <select name="reason" class="form-select">
+                        @foreach (var (reason, label) in FraudRegistryService.ReasonLabels) { <option value="@reason">@label</option> }
+                    </select>
+                    <button class="btn btn-outline-danger">Report</button>
+                </form>
+                <div class="small text-muted mt-1">Other shops will only see a count for this number, never the number or the customer's name.</div>
+            }
+        </div>
     </div>
 </div>
