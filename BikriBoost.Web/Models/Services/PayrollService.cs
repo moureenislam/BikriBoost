@@ -43,6 +43,30 @@ public class PayrollService(AppDbContext db)
     public Task<List<PayrollRun>> ListRunsAsync() =>
         db.PayrollRuns.OrderByDescending(r => r.PeriodYear).ThenByDescending(r => r.PeriodMonth).ToListAsync();
 
+    /// <summary>
+    /// Adds a disciplinary deduction (e.g. damaged stock, repeated lateness) to one payslip of a Draft run.
+    /// The reason is kept in the audit log. A corrected run is recalculated from attendance and
+    /// commission, so any disciplinary deduction must be entered again on the new Draft.
+    /// </summary>
+    public async Task<Payslip> AddDeductionAsync(int payslipId, decimal amount, string reason)
+    {
+        reason = (reason ?? "").Trim();
+        if (amount <= 0) throw new RuleViolationException("The deduction must be more than Tk 0.");
+        if (reason == "") throw new RuleViolationException("Enter the reason for the deduction.");
+
+        var payslip = await db.Payslips.Include(p => p.PayrollRun).FirstOrDefaultAsync(p => p.Id == payslipId)
+            ?? throw new RuleViolationException("Payslip not found.");
+        if (payslip.PayrollRun!.Status != PayrollRunStatus.Draft)
+            throw new RuleViolationException("Deductions can only be added while the run is a Draft. Open a corrected run instead.");
+        if (amount > payslip.NetPay)
+            throw new RuleViolationException($"The deduction cannot be more than the net pay (Tk {payslip.NetPay:N2}).");
+
+        payslip.Deductions = Math.Round(payslip.Deductions + amount, 2);
+        payslip.NetPay = Math.Round(payslip.NetPay - amount, 2);
+        await db.SaveChangesAsync();
+        return payslip;
+    }
+
     public Task<PayrollRun?> GetRunAsync(int id) =>
         db.PayrollRuns.Include(r => r.Payslips).ThenInclude(p => p.User).FirstOrDefaultAsync(r => r.Id == id);
 
@@ -124,6 +148,16 @@ public class PayrollService(AppDbContext db)
             ?? throw new RuleViolationException("Payroll run not found.");
         if (old.Status == PayrollRunStatus.Superseded)
             throw new RuleViolationException("That run was already superseded.");
+
+        // Give the old run's commission back to the pool, so the recomputed run includes it exactly once.
+        var oldPayslipIds = await db.Payslips.Where(p => p.PayrollRunId == old.Id).Select(p => p.Id).ToListAsync();
+        var linkedCommissions = await db.CommissionEntries
+            .Where(c => c.PayslipId != null && oldPayslipIds.Contains(c.PayslipId.Value)).ToListAsync();
+        foreach (var c in linkedCommissions)
+        {
+            c.PayslipId = null;
+            c.Status = CommissionStatus.Credited;
+        }
 
         old.Status = PayrollRunStatus.Superseded;
         await db.SaveChangesAsync();

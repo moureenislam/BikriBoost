@@ -1,5 +1,8 @@
 @model BikriBoost.Web.Models.Entities.PayrollRun
-@{ ViewData["Title"] = $"Payroll {Model.PeriodYear}-{Model.PeriodMonth:D2}"; }
+@{
+    ViewData["Title"] = $"Payroll {Model.PeriodYear}-{Model.PeriodMonth:D2}";
+    var isDraft = Model.Status == BikriBoost.Web.Models.Entities.PayrollRunStatus.Draft;
+}
 
 <div class="page-head">
     <div>
@@ -20,7 +23,7 @@
 
 <div class="table-responsive">
     <table class="table table-hover bg-white">
-        <thead><tr><th>Staff</th><th class="text-end">Base</th><th class="text-end">Days worked</th><th class="text-end">Unpaid absences</th><th class="text-end">OT hrs</th><th class="text-end">OT pay</th><th class="text-end">Deductions</th><th class="text-end">Commission</th><th class="text-end">Net pay</th></tr></thead>
+        <thead><tr><th>Staff</th><th class="text-end">Base</th><th class="text-end">Days worked</th><th class="text-end">Unpaid absences</th><th class="text-end">OT hrs</th><th class="text-end">OT pay</th><th class="text-end">Deductions</th><th class="text-end">Commission</th><th class="text-end">Net pay</th>@(isDraft ? Html.Raw("<th>Disciplinary deduction</th>") : null)</tr></thead>
         <tbody>
         @foreach (var p in Model.Payslips)
         {
@@ -33,10 +36,23 @@
                 <td class="text-end">@p.OvertimePay.ToString("N0")</td>
                 <td class="text-end">@p.Deductions.ToString("N0")</td>
                 <td class="text-end">@p.CommissionTotal.ToString("N0")</td>
-                <td class="text-end fw-semibold">@p.NetPay.ToString("N0")</td>
+                <td class="text-end fw-semibold">@p.NetPay.ToString("N2")</td>
+                @if (isDraft)
+                {
+                    <td>
+                        <form asp-action="AddDeduction" method="post" class="d-flex gap-1">
+                            <input type="hidden" name="runId" value="@Model.Id" />
+                            <input type="hidden" name="payslipId" value="@p.Id" />
+                            <input name="amount" type="number" step="0.01" min="0.01" placeholder="Tk" class="form-control form-control-sm" style="width:90px" required />
+                            <input name="reason" placeholder="Reason" class="form-control form-control-sm" style="width:160px" required />
+                            <button class="btn btn-sm btn-outline-danger">Deduct</button>
+                        </form>
+                    </td>
+                }
             </tr>
         }
         </tbody>
     </table>
 </div>
+<p class="text-muted small">Net pay = base − (daily rate × unpaid days) − (half the daily rate × half-days) − disciplinary deductions + overtime pay + commission. Daily rate = base ÷ working days. Deductions can only be added while the run is a Draft; a corrected run starts again from attendance and commission.</p>
 <a asp-action="Index" class="btn btn-outline-secondary">Back</a>
