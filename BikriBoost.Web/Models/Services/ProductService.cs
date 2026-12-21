@@ -15,9 +15,11 @@ namespace BikriBoost.Web.Models.Services;
 /// - A SKU is unique within the shop (also enforced by a unique database index as a last line of defence).
 /// - Stock can never be adjusted below what is already Reserved for confirmed orders, and never below zero.
 /// - Every stock change is logged as a StockEvent in the same transaction as the number itself.
-/// - A variant can be locked out of new orders by hand (e.g. while a recount is in progress);
-///   OrdersController/OrderLifecycleService already refuse to sell units that are not Available,
-///   this service additionally refuses to reserve against a variant that IsLockedOut.
+/// - A variant locks out of new orders automatically when Available (Stock − Reserved) reaches its
+///   SafetyThreshold, and unlocks automatically when it rises above it again (see StockLockout).
+///   Order creation and confirmation refuse a locked-out variant.
+/// - Staff can also lock a variant by hand (e.g. while a recount is in progress). A manual lock stays
+///   until a person lifts it, and a variant cannot be unlocked by hand while it is still at or below its threshold.
 /// </summary>
 public class ProductService(AppDbContext db)
 {
@@ -95,12 +97,13 @@ public class ProductService(AppDbContext db)
                 QuantityChange = initialStock, StockAfter = initialStock,
                 UserId = userId, Note = "Initial stock when the variant was created.",
             });
+        await StockLockout.ApplyAsync(db, variant, userId); // a variant created with nothing to sell starts locked
         await db.SaveChangesAsync();
         await tx.CommitAsync();
         return variant;
     }
 
-    public async Task UpdateVariantAsync(int variantId, decimal price, decimal costPrice, int safetyThreshold)
+    public async Task UpdateVariantAsync(int variantId, decimal price, decimal costPrice, int safetyThreshold, string? userId = null)
     {
         var variant = await db.ProductVariants.FirstOrDefaultAsync(v => v.Id == variantId)
             ?? throw new RuleViolationException("Variant not found.");
@@ -110,6 +113,7 @@ public class ProductService(AppDbContext db)
         variant.Price = price;
         variant.CostPrice = costPrice;
         variant.SafetyThreshold = safetyThreshold;
+        await StockLockout.ApplyAsync(db, variant, userId); // a new threshold can lock or unlock it
         await db.SaveChangesAsync(); // throws DbUpdateConcurrencyException if someone else changed stock first
     }
 
@@ -141,6 +145,7 @@ public class ProductService(AppDbContext db)
             Type = delta > 0 ? StockEventType.Restocked : StockEventType.Adjusted,
             QuantityChange = delta, StockAfter = newStock, UserId = userId, Note = note,
         });
+        await StockLockout.ApplyAsync(db, variant, userId);
         await db.SaveChangesAsync();
         await tx.CommitAsync();
     }
@@ -150,6 +155,9 @@ public class ProductService(AppDbContext db)
         var variant = await db.ProductVariants.FirstOrDefaultAsync(v => v.Id == variantId)
             ?? throw new RuleViolationException("Variant not found.");
         if (variant.IsLockedOut == locked) return; // already in that state; nothing to log
+        if (!locked && variant.Available <= variant.SafetyThreshold)
+            throw new RuleViolationException(
+                $"Cannot unlock {variant.Sku}: only {variant.Available} available, at or below its safety threshold of {variant.SafetyThreshold}. Add stock or lower the threshold first.");
 
         await using var tx = await db.Database.BeginTransactionAsync();
         variant.IsLockedOut = locked;

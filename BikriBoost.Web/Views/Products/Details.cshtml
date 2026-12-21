@@ -62,7 +62,7 @@ else
                                 <form asp-action="ToggleLock" method="post" class="d-flex gap-2 align-items-end">
                                     <input type="hidden" name="id" value="@v.Id" />
                                     <input type="hidden" name="productId" value="@p.Id" />
-                                    <input type="hidden" name="locked" value="@(!v.IsLockedOut)" />
+                                    <input type="hidden" name="locked" value="@(v.IsLockedOut ? "false" : "true")" />
                                     <input name="reason" class="form-control form-control-sm" style="width:200px" placeholder="reason (optional)" />
                                     <button class="btn btn-sm @(v.IsLockedOut ? "btn-outline-success" : "btn-outline-danger")">
                                         @(v.IsLockedOut ? "Unlock" : "Lock out")

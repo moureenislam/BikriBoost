@@ -42,6 +42,8 @@ public class OrderService(AppDbContext db, ICurrentMerchant currentMerchant)
         var ids = lines.Select(l => l.ProductVariantId!.Value).ToList();
         var variants = await db.ProductVariants.Where(v => ids.Contains(v.Id)).ToDictionaryAsync(v => v.Id);
         if (variants.Count != ids.Count) throw new RuleViolationException("One of the items is not in this shop's catalogue.");
+        if (variants.Values.FirstOrDefault(v => v.IsLockedOut) is { } locked) // Feature 16: out-of-stock items cannot be ordered
+            throw new RuleViolationException($"{locked.Sku} is out of stock (locked out of new orders). Choose another item.");
 
         await using var tx = await db.Database.BeginTransactionAsync();
 
