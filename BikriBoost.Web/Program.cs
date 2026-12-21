@@ -42,6 +42,7 @@ builder.Services.AddScoped<OrderLifecycleService>();
 builder.Services.AddScoped<PaymentVerificationService>();
 builder.Services.AddScoped<FraudRegistryService>();   // Feature 7
 builder.Services.AddScoped<RiskScorer>();             // Feature 6
+builder.Services.AddScoped<SettlementMatcher>();      // Feature 9
 builder.Services.AddScoped<ProductService>();
 builder.Services.AddScoped<AttendanceService>();
 builder.Services.AddScoped<PayrollService>();

@@ -1,0 +1,77 @@
+@model SettlementsIndexViewModel
+@{ ViewData["Title"] = "Settlements"; }
+
+<h1 class="h4">Courier COD settlements</h1>
+
+<div class="rule-box">
+    <strong>Feature 9 rule:</strong> upload the courier's payment sheet. Each line is matched to a dispatched parcel by consignment ID.
+    Unknown IDs, already-settled parcels, a customer paying less than the COD amount, a charge above the agreed one (Tk 1 tolerance),
+    and a payout that isn't "collected − charge" are all flagged. Only a fully matched, delivered order becomes <strong>Settled</strong>,
+    and Settled is the only status that counts as real revenue.
+</div>
+
+<div class="row g-3">
+    <div class="col-lg-5">
+        <form asp-action="Upload" method="post" enctype="multipart/form-data" class="card card-body">
+            <h2 class="h6">Upload a payment sheet (.csv)</h2>
+            <label class="form-label small mb-1">Courier</label>
+            <select name="courierId" asp-items="Model.Couriers" class="form-select mb-2"></select>
+            <input type="file" name="file" accept=".csv" class="form-control mb-2" />
+            <div class="small text-muted mb-2">Columns: <code>consignment_id, collected_amount, charge, paid_amount</code></div>
+            <button class="btn btn-primary">Reconcile</button>
+        </form>
+        <form asp-action="ExpectedSheet" method="get" class="card card-body mt-3">
+            <h2 class="h6">What should the courier pay?</h2>
+            <div class="input-group input-group-sm">
+                <select name="courierId" asp-items="Model.Couriers" class="form-select"></select>
+                <button class="btn btn-outline-secondary">Download expected sheet</button>
+            </div>
+            <div class="small text-muted mt-1">Lists every delivered, unsettled parcel with the amounts we expect. Handy for checking or for a demo.</div>
+        </form>
+    </div>
+
+    <div class="col-lg-7">
+        <div class="card card-body mb-3">
+            <h2 class="h6">Uploaded sheets</h2>
+            @if (Model.Batches.Count == 0)
+            {
+                <p class="small text-muted mb-0">No sheets uploaded yet.</p>
+            }
+            else
+            {
+                <table class="table table-sm mb-0">
+                    <thead><tr><th>Date</th><th>Courier</th><th>File</th><th class="text-end">Lines</th><th class="text-end">Matched</th><th class="text-end">Payout</th></tr></thead>
+                    <tbody>
+                        @foreach (var b in Model.Batches)
+                        {
+                            <tr>
+                                <td><a asp-action="Review" asp-route-id="@b.Id">@b.CreatedAt.AddHours(6).ToString("d MMM, h:mm tt")</a></td>
+                                <td>@b.Courier!.Name</td><td class="small">@b.FileName</td>
+                                <td class="text-end">@b.TotalLines</td>
+                                <td class="text-end @(b.MatchedLines < b.TotalLines ? "text-danger" : "")">@b.MatchedLines</td>
+                                <td class="text-end">Tk @b.TotalPayout.ToString("N0")</td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            }
+        </div>
+
+        <div class="card card-body">
+            <h2 class="h6">Missing parcels <span class="small text-muted fw-normal">(delivered over @SettlementMatcher.MissingAfterDays days ago, still unpaid)</span></h2>
+            @if (Model.MissingParcels.Count == 0)
+            {
+                <p class="small text-muted mb-0">None.</p>
+            }
+            else
+            {
+                <ul class="small mb-0">
+                    @foreach (var o in Model.MissingParcels)
+                    {
+                        <li><a asp-controller="Orders" asp-action="Details" asp-route-id="@o.Id">@o.OrderNumber</a> · @o.Shipment?.Courier?.Name <code>@o.Shipment?.ConsignmentId</code> · delivered @o.DeliveredAt?.AddHours(6).ToString("d MMM")</li>
+                    }
+                </ul>
+            }
+        </div>
+    </div>
+</div>

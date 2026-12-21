@@ -18,7 +18,7 @@ namespace BikriBoost.Web.Models.Services;
 /// - Dispatch is refused while the order is locked for an advance (asked by the shop in Feature 4,
 ///   or set by the risk check in Feature 6).
 /// - Only the Owner marks Delivered or Returned.
-/// - Settled is never offered to a user: it is meant to come only from the courier settlement (Feature 9, a teammate's part).
+/// - Settled is never offered to a user: only SettlementMatcher (Feature 9) calls <see cref="MarkSettled"/>.
 /// - Every change writes an OrderStatusHistory row, inside one database transaction.
 /// </summary>
 public class OrderLifecycleService(AppDbContext db)
@@ -66,6 +66,16 @@ public class OrderLifecycleService(AppDbContext db)
             if (order.Shipment is { } s) s.Status = ShipmentStatus.Returned;
             return Task.CompletedTask; // stock comes back only after QC inspection (Feature 11)
         });
+
+    /// <summary>Called only by SettlementMatcher (Feature 9), inside its own transaction.</summary>
+    internal void MarkSettled(Order order, string userId)
+    {
+        if (!CanMove(order.Status, OrderStatus.Settled))
+            throw new RuleViolationException($"Order {order.OrderNumber} is {order.Status}, so it cannot be settled.");
+        AddHistory(order, OrderStatus.Settled, userId, "Courier payment matched");
+        order.Status = OrderStatus.Settled;
+        order.SettledAt = DateTime.UtcNow;
+    }
 
     private async Task MoveAsync(int orderId, OrderStatus to, string userId, bool isOwner, string? note, Func<Order, Task> sideEffects)
     {

@@ -12,13 +12,8 @@ namespace BikriBoost.Web.Models.Services;
 /// single entry point for this: it must be called exactly once, right after an order's Status is
 /// set to Settled.
 ///
-/// NOTE for the team: in this checkout, nothing currently sets Order.Status to Settled — Feature 9
-/// (courier settlement reconciliation) is listed as Done in the SRS but its service/controller are
-/// not present in this repository yet. Once that code lands, add one line right after it marks an
-/// order Settled:
-///     await commissions.CreditForSettledOrderAsync(order.Id);
-/// Until then this service is fully implemented and unit-tested (tests set Status = Settled by hand),
-/// but it has no real caller in the running app.
+/// Its caller is SettlementMatcher (Feature 9): when a courier sheet line matches a delivered order,
+/// the order is marked Settled and credited here, in the same database transaction.
 /// </summary>
 public class CommissionService(AppDbContext db)
 {

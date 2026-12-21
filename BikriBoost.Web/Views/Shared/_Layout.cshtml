@@ -15,6 +15,7 @@
         ["orders"] = "<path d='M3 7h18M3 12h18M3 17h12'/>",
         ["chat"] = "<path d='M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12Z'/><path d='M8.5 12h.01M12 12h.01M15.5 12h.01'/>",
         ["shield"] = "<path d='M12 3 4.5 6v5.5c0 4.6 3.2 8.4 7.5 9.5 4.3-1.1 7.5-4.9 7.5-9.5V6L12 3Z'/><path d='m9 12 2 2 4-4'/>",
+        ["scale"] = "<path d='M12 4v16M7 20h10M5 8h14'/><path d='m5 8-2.5 6a3 3 0 0 0 5 0L5 8ZM19 8l-2.5 6a3 3 0 0 0 5 0L19 8Z'/>",
         ["users"] = "<path d='M16 20v-1.5a3.5 3.5 0 0 0-3.5-3.5h-5A3.5 3.5 0 0 0 4 18.5V20'/><circle cx='10' cy='8' r='3.5'/><path d='M20 20v-1.5a3.5 3.5 0 0 0-2.5-3.35M15.5 4.6a3.5 3.5 0 0 1 0 6.8'/>",
         ["wallet"] = "<rect x='3' y='6' width='18' height='13' rx='2.5'/><path d='M3 10h18M16 14.5h2'/>",
         ["logout"] = "<path d='M15 4h3a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-3M10 17l5-5-5-5M15 12H4'/>",
@@ -63,6 +64,10 @@
 
                     <div class="side-label">Money</div>
                     <a class="side-link @Active("Payments")" asp-controller="Payments" asp-action="Review">@Icon("wallet") Payments</a>
+                    @if (User.IsInRole("Owner"))
+                    {
+                        <a class="side-link @Active("Settlements")" asp-controller="Settlements" asp-action="Index">@Icon("scale") Settlements</a>
+                    }
                     @if (User.IsInRole("Owner") || User.IsInRole("WarehouseClerk"))
                     {
                          <div class="side-label">Catalogue</div>

@@ -90,6 +90,7 @@ public sealed class Services
     public AuditService Audit { get; }
     public ModeratorMetricsService Metrics { get; }
     public StaffService Staff { get; }
+    public SettlementMatcher Settlements { get; }
 
     public Services(TestDb t)
     {
@@ -108,11 +109,24 @@ public sealed class Services
         Audit = new AuditService(Db);
         Metrics = new ModeratorMetricsService(Db);
         Staff = new StaffService(Db, t.Merchant, Audit);
+        Settlements = new SettlementMatcher(Db, Lifecycle, Commissions, t.Merchant);
     }
 
     public async Task<int> VariantId(string sku) => (await Db.ProductVariants.FirstAsync(v => v.Sku == sku)).Id;
 
     /// <summary>Creates a Pending order through OrderService, exactly as the Draft page does.</summary>
+    /// <summary>Pending → Confirmed → Dispatched → Delivered, overriding the risk lock if needed (Feature 9 tests).</summary>
+    public async Task<Order> DeliveredOrderAsync(string consignmentId, string phone = "01712345678", string district = "Dhaka",
+        int courierId = 1, decimal courierCharge = 60m)
+    {
+        var order = await NewOrderAsync(phone, district);
+        if (order.IsLockedForAdvance) await Risk.OverrideAsync(order.Id, "Known buyer, test override", TestDb.Owner1);
+        await Lifecycle.ConfirmAsync(order.Id, TestDb.Owner1);
+        await Lifecycle.DispatchAsync(order.Id, courierId, consignmentId, courierCharge, TestDb.Owner1);
+        await Lifecycle.MarkDeliveredAsync(order.Id, TestDb.Owner1, isOwner: true);
+        return order;
+    }
+
     public async Task<Order> NewOrderAsync(string phone = "01712345678", string district = "Dhaka",
         string sku = "KURTI-RED-S", int qty = 1, string userId = TestDb.Owner1)
     {
