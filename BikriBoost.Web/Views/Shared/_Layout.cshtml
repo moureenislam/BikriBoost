@@ -81,9 +81,12 @@
                     }
                     @if (User.IsInRole("Owner"))
                     {
-                         <div class="side-label">Admin</div>
-                         <a class="side-link @Active("Audit")" asp-controller="Audit" asp-action="Index">Audit log</a>
+                        <a class="side-link @Active("Commission", "Metrics")" asp-controller="Commission" asp-action="Metrics">Moderator metrics</a>
+                        <div class="side-label">Admin</div>
+                        <a class="side-link @Active("Audit")" asp-controller="Audit" asp-action="Index">Audit log</a>
+                        <a class="side-link @Active("Staff")" asp-controller="Staff" asp-action="Index">Staff &amp; roles</a>
                     }
+                    
                     @if (User.IsInRole("Owner") || User.IsInRole("Marketer"))
                     {
                         <div class="side-label">Marketing</div>

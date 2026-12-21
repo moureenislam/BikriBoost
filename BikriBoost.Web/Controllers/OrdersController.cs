@@ -19,7 +19,8 @@ public class OrdersController(
     AppDbContext db,
     OrderTextParser parser,
     OrderLifecycleService lifecycle,
-    OrderService orders) : AppController
+    OrderService orders, 
+    ModeratorMetricsService metrics) : AppController
 {
     public async Task<IActionResult> Index(OrderStatus? status)
     {
@@ -77,6 +78,7 @@ public class OrdersController(
 
         var parsed = await parser.ParseAsync(rawText);
         var draft = await orders.SaveDraftAsync(rawText, parsed, UserId);
+        await metrics.RecordMessageHandledAsync(UserId, draft.CreatedAt);
 
         var form = new NewOrderInput
         {
@@ -106,8 +108,16 @@ public class OrdersController(
         try
         {
             var order = await orders.CreateAsync(form, UserId);
+            if (form.DraftId is int draftId)
+            {
+                var draftCreatedAt = await db.OrderDrafts.Where(d =>d.Id == draftId)
+                  .Select(d =>
+               (DateTime?)d.CreatedAt).FirstOrDefaultAsync();
+                      if (draftCreatedAt is { } dcat) await metrics.RecordResponseAsync(UserId, order.CreatedAt, order.CreatedAt- dcat);
+            }
             TempData["Success"] = $"Order {order.OrderNumber} created (Pending).";
             return RedirectToAction(nameof(Details), new { id = order.Id });
+        
         }
         catch (RuleViolationException e)
         {
@@ -144,9 +154,15 @@ public class OrdersController(
     [HttpPost, Authorize(Roles = $"{Owner},{Moderator}"), ValidateAntiForgeryToken]
     public async Task<IActionResult> Confirm(int id)
     {
-        await TryRunAsync(() => lifecycle.ConfirmAsync(id, UserId), "Order confirmed and stock reserved.");
+        var ok = await TryRunAsync(() => lifecycle.ConfirmAsync(id, UserId), "Order confirmed and stock reserved.");
+        if (ok)
+        {
+            var modId = await db.Orders.Where(o => o.Id == id).Select(o => o.AttributedModeratorUserId).FirstOrDefaultAsync();
+            if (modId is not null) await metrics.RecordOrderConfirmedAsync(modId, DateTime.UtcNow);
+        }
         return RedirectToAction(nameof(Details), new { id });
     }
+    
 
     [HttpPost, Authorize(Roles = $"{Owner},{Moderator}"), ValidateAntiForgeryToken]
     public async Task<IActionResult> Cancel(int id, string? note)

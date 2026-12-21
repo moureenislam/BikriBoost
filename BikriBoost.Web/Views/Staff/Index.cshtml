@@ -1,0 +1,35 @@
+@model StaffIndexViewModel
+@{ ViewData["Title"] = "Staff & roles"; }
+
+<div class="page-head">
+    <h1 class="h3">Staff &amp; roles</h1>
+    <p class="page-sub">Feature 15 — change a staff member's role; every change is written to the audit log.</p>
+</div>
+
+<div class="table-responsive">
+    <table class="table table-hover bg-white">
+        <thead><tr><th>Name</th><th>Email</th><th>Current role</th><th>Change to</th></tr></thead>
+        <tbody>
+        @foreach (var s in Model.Staff)
+        {
+            <tr>
+                <td>@s.FullName</td>
+                <td class="small text-muted">@s.Email</td>
+                <td><span class="badge bg-secondary">@(s.Role ?? "none")</span></td>
+                <td>
+                    <form asp-action="ChangeRole" method="post" class="d-flex gap-2">
+                        <input type="hidden" name="targetUserId" value="@s.Id" />
+                        <select name="newRole" class="form-select form-select-sm" style="width:auto">
+                            @foreach (var r in Model.AssignableRoles)
+                            {
+                                <option value="@r" selected="@(r == s.Role ? "selected" : null)">@r</option>
+                            }
+                        </select>
+                        <button class="btn btn-sm btn-outline-secondary">Change</button>
+                    </form>
+                </td>
+            </tr>
+        }
+        </tbody>
+    </table>
+</div>

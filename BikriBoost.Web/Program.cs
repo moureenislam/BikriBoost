@@ -46,6 +46,8 @@ builder.Services.AddScoped<PayrollService>();
 builder.Services.AddScoped<CommissionService>();
 builder.Services.AddScoped<ReturnService>();
 builder.Services.AddScoped<AuditService>();
+builder.Services.AddScoped<ModeratorMetricsService>();
+builder.Services.AddScoped<StaffService>();
 builder.Services.AddScoped<MarketingUnitOfWork>();
 builder.Services.AddScoped<ApprovalService>();
 builder.Services.AddScoped<AssetService>();

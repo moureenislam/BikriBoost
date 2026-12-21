@@ -82,6 +82,8 @@ public sealed class Services
     public CommissionService Commissions { get; }
     public ReturnService Returns { get; }
     public AuditService Audit { get; }
+    public ModeratorMetricsService Metrics { get; }
+    public StaffService Staff { get; }
 
     public Services(TestDb t)
     {
@@ -96,6 +98,8 @@ public sealed class Services
         Commissions = new CommissionService(Db);
         Returns = new ReturnService(Db);
         Audit = new AuditService(Db);
+        Metrics = new ModeratorMetricsService(Db);
+        Staff = new StaffService(Db, t.Merchant, Audit);
     }
 
     public async Task<int> VariantId(string sku) => (await Db.ProductVariants.FirstAsync(v => v.Sku == sku)).Id;
