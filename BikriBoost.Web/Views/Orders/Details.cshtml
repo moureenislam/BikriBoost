@@ -7,6 +7,7 @@
 <div class="d-flex flex-wrap align-items-center gap-2 mb-3">
     <h1 class="h4 mb-0 me-2">Order @o.OrderNumber</h1>
     <partial name="_StatusBadge" model="o.Status" />
+    <partial name="_RiskBadge" model="Model.Risk?.Level" />
     @if (o.IsLockedForAdvance) { <span class="badge text-bg-danger">Locked until advance is paid</span> }
     <a asp-action="Index" class="ms-auto small">← All orders</a>
 </div>
@@ -157,6 +158,34 @@
                     <div class="col-7"><input name="senderPhone" class="form-control form-control-sm" placeholder="Sender's number" value="@o.ShippingPhone" /></div>
                     <div class="col-12"><button class="btn btn-sm btn-primary">Submit TrxID for the owner to confirm</button></div>
                 </form>
+            }
+        </div>
+
+        <div class="card card-body mb-3">
+            <h2 class="h6">Risk check <span class="text-muted fw-normal small">(Feature 6)</span></h2>
+            @if (Model.Risk is { } r)
+            {
+                <div class="mb-1">Score <strong>@r.Score</strong> → <partial name="_RiskBadge" model="r.Level" /></div>
+                <ul class="small mb-2">
+                    @foreach (var f in Model.RiskFactors) { <li>@f.Reason @(f.Points > 0 ? $"(+{f.Points})" : "")</li> }
+                    @if (Model.RiskFactors.Count == 0) { <li class="text-muted">No risk signals.</li> }
+                </ul>
+                @if (r.OverrideReason is not null)
+                {
+                    <div class="small alert alert-secondary py-1 mb-2">Owner override: "@r.OverrideReason"</div>
+                }
+                @if (o.IsLockedForAdvance && Model.IsOwner && o.Status is OrderStatus.Pending or OrderStatus.Confirmed)
+                {
+                    <form asp-controller="Risk" asp-action="Override" method="post" class="input-group input-group-sm">
+                        <input type="hidden" name="orderId" value="@o.Id" /><input type="hidden" name="returnTo" value="details" />
+                        <input name="reason" class="form-control" placeholder="Written reason to override (10+ chars)" />
+                        <button class="btn btn-outline-danger">Override</button>
+                    </form>
+                }
+            }
+            else
+            {
+                <p class="small text-muted mb-0">This order was created before risk scoring.</p>
             }
         </div>
 

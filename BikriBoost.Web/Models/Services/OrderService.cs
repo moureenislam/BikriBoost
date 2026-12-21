@@ -8,7 +8,7 @@ namespace BikriBoost.Web.Models.Services;
 /// Turns a checked draft (Feature 2) into a Pending order: finds or creates the customer by phone,
 /// and prices the items. The new order starts as Pending.
 /// </summary>
-public class OrderService(AppDbContext db, FraudRegistryService registry, ICurrentMerchant currentMerchant)
+public class OrderService(AppDbContext db, FraudRegistryService registry, RiskScorer risk, ICurrentMerchant currentMerchant)
 {
     public const decimal DhakaDeliveryCharge = 70m;
     public const decimal OutsideDhakaDeliveryCharge = 130m;
@@ -91,6 +91,7 @@ public class OrderService(AppDbContext db, FraudRegistryService registry, ICurre
             Note = input.DraftId is null ? "Created" : "Created from chat draft",
         });
         db.Orders.Add(order);
+        await risk.AssessAsync(order); // Feature 6: score it (and lock it for an advance if risky) before it is saved
 
         await db.SaveChangesAsync();
 

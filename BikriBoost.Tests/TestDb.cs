@@ -79,6 +79,7 @@ public sealed class Services
     public OrderService Orders { get; }
     public OrderTextParser Parser { get; }
     public FraudRegistryService Registry { get; }
+    public RiskScorer Risk { get; }
     public OrderLifecycleService Lifecycle { get; }
     public PaymentVerificationService Payments { get; }
     public ProductService Products { get; }
@@ -94,7 +95,8 @@ public sealed class Services
     {
         Db = t.NewContext();
         Registry = new FraudRegistryService(Db, t.Merchant, t.Config);
-        Orders = new OrderService(Db, Registry, t.Merchant);
+        Risk = new RiskScorer(Db, Registry);
+        Orders = new OrderService(Db, Registry, Risk, t.Merchant);
         Parser = new OrderTextParser(Db, new DistrictDetector(Db));
         Lifecycle = new OrderLifecycleService(Db);
         Payments = new PaymentVerificationService(Db);

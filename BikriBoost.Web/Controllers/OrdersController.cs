@@ -31,7 +31,7 @@ public class OrdersController(
             .Where(o => status == null || o.Status == status)
             .OrderByDescending(o => o.CreatedAt)
             .Select(o => new OrderRow(o.Id, o.OrderNumber, o.ShippingName, o.ShippingPhone, o.District!.NameEn,
-                o.Total, o.Status, o.IsLockedForAdvance, o.CreatedAt))
+                o.Total, o.Status, o.RiskAssessment == null ? null : o.RiskAssessment.Level, o.IsLockedForAdvance, o.CreatedAt))
             .Take(200).ToListAsync();
         return View(new OrderListViewModel { Status = status, Counts = counts, Orders = rows });
     }
@@ -44,6 +44,7 @@ public class OrdersController(
             .Include(o => o.StatusHistory).ThenInclude(h => h.ChangedByUser)
             .Include(o => o.Shipment!).ThenInclude(s => s.Courier)
             .Include(o => o.PaymentClaims)
+            .Include(o => o.RiskAssessment)
             .FirstOrDefaultAsync(o => o.Id == id);
         if (order is null) return NotFound();
         await AuditAsync(AuditAction.Read, nameof(Order), order.Id, new { order.OrderNumber, viewed = "customer name, phone and address" });
@@ -60,6 +61,8 @@ public class OrdersController(
             CourierName = order.Shipment?.Courier?.Name,
             Payments = order.PaymentClaims.OrderByDescending(p => p.CreatedAt).ToList(),
             IsOwner = IsOwner,
+            Risk = order.RiskAssessment,
+            RiskFactors = order.RiskAssessment is null ? [] : RiskScorer.ReadFactors(order.RiskAssessment),
             FraudReport = await db.FraudReports.FirstOrDefaultAsync(r => r.MerchantId == order.MerchantId && r.OrderId == order.Id),
             Registry = await registry.LookupAsync(order.ShippingPhone, excludeMerchantId: order.MerchantId),
         };

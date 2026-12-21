@@ -15,7 +15,8 @@ namespace BikriBoost.Web.Models.Services;
 /// - Confirm reserves stock; Cancel releases it; Dispatch takes it out of the warehouse.
 /// - Confirm is refused for a variant that is locked out, and reserving/releasing re-applies the
 ///   automatic safety-stock lockout (Feature 16, see StockLockout).
-/// - Dispatch is refused while the order is locked for an advance (Feature 4).
+/// - Dispatch is refused while the order is locked for an advance (asked by the shop in Feature 4,
+///   or set by the risk check in Feature 6).
 /// - Only the Owner marks Delivered or Returned.
 /// - Settled is never offered to a user: it is meant to come only from the courier settlement (Feature 9, a teammate's part).
 /// - Every change writes an OrderStatusHistory row, inside one database transaction.
@@ -143,7 +144,7 @@ public class OrderLifecycleService(AppDbContext db)
     {
         if (order.IsLockedForAdvance)
             throw new RuleViolationException(
-                $"Locked until the Tk {order.AdvanceDue:N0} advance is paid and confirmed by the owner (Feature 4).");
+                $"Locked until the Tk {order.AdvanceDue:N0} advance is paid and confirmed by the owner (Feature 4), or the owner overrides the risk lock with a written reason (Feature 6).");
         var consignmentId = rawConsignmentId?.Trim() ?? "";
         if (consignmentId == "")
             throw new RuleViolationException("Enter the courier's consignment ID before dispatch.");

@@ -1,0 +1,6 @@
+@model RiskLevel?
+@if (Model is RiskLevel level)
+{
+    var css = level switch { RiskLevel.High => "text-bg-danger", RiskLevel.Medium => "text-bg-warning", _ => "text-bg-success" };
+    <span class="badge @css">@level risk</span>
+}

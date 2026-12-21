@@ -1,0 +1,51 @@
+@model RiskQueueViewModel
+@{ ViewData["Title"] = "Risk queue"; }
+
+<h1 class="h4">Risk queue</h1>
+
+<div class="rule-box">
+    <strong>Feature 6 rule:</strong> every order is scored. Earlier returns from this number +30 each (max 60),
+    fraud reports from other shops +25 each (max 50), first order outside Dhaka +20, value over Tk 3,000 +15 (over Tk 6,000 +25).
+    0–29 Low · 30–59 Medium · 60+ High. A High order is locked until an advance (the delivery charge, at least Tk 100) is verified,
+    or the owner overrides it with a written reason. With 3 or more refusals reported, cash on delivery is disabled and a full advance is needed.
+</div>
+
+@if (Model.Rows.Count == 0)
+{
+    <p class="text-muted">No Medium or High risk orders waiting to ship.</p>
+}
+else
+{
+    <div class="table-responsive">
+        <table class="table bg-white">
+            <thead><tr><th>Order</th><th>Customer</th><th class="text-end">Total</th><th>Score</th><th>Why</th><th>Lock</th><th style="min-width:260px"></th></tr></thead>
+            <tbody>
+                @foreach (var r in Model.Rows)
+                {
+                    <tr>
+                        <td><a asp-controller="Orders" asp-action="Details" asp-route-id="@r.OrderId">@r.OrderNumber</a><br /><partial name="_StatusBadge" model="r.Status" /></td>
+                        <td>@r.Customer</td>
+                        <td class="text-end">Tk @r.Total.ToString("N0")</td>
+                        <td><strong>@r.Score</strong> <partial name="~/Views/Orders/_RiskBadge.cshtml" model="(RiskLevel?)r.Level" /></td>
+                        <td class="small"><ul class="mb-0 ps-3">@foreach (var f in r.Factors) { <li>@f.Reason @(f.Points > 0 ? $"(+{f.Points})" : "")</li> }</ul></td>
+                        <td class="small">
+                            @if (r.Locked) { <span class="badge text-bg-danger">Locked</span><div>Tk @r.AdvanceDue.ToString("N0") advance due</div> }
+                            else if (r.OverrideReason is not null) { <span class="badge text-bg-secondary">Overridden</span><div>"@r.OverrideReason"</div> }
+                            else { <span class="badge text-bg-success">Free to ship</span> }
+                        </td>
+                        <td>
+                            @if (r.Locked && User.IsInRole("Owner"))
+                            {
+                                <form asp-action="Override" method="post" class="input-group input-group-sm">
+                                    <input type="hidden" name="orderId" value="@r.OrderId" />
+                                    <input name="reason" class="form-control" placeholder="Written reason (10+ chars)" />
+                                    <button class="btn btn-outline-danger">Override</button>
+                                </form>
+                            }
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+}

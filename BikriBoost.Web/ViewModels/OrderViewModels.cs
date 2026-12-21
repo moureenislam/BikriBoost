@@ -13,7 +13,7 @@ public class OrderListViewModel
 }
 
 public record OrderRow(int Id, string OrderNumber, string Customer, string Phone, string District,
-    decimal Total, OrderStatus Status, bool Locked, DateTime CreatedAt);
+    decimal Total, OrderStatus Status, RiskLevel? Risk, bool Locked, DateTime CreatedAt);
 
 /// <summary>Orders/Capture and Orders/Draft: paste a chat message, then check the parsed draft (Feature 2).</summary>
 public class DraftViewModel
@@ -47,6 +47,10 @@ public class OrderDetailsViewModel
         && !Payments.Any(p => p.Status == PaymentClaimStatus.Pending);
     public bool CanSubmitPayment => Order.AdvanceDue > 0 && !Payments.Any(p => p.Status == PaymentClaimStatus.Pending)
         && Order.Status is OrderStatus.Pending or OrderStatus.Confirmed;
+
+    /// <summary>Feature 6: the risk score of the order and why.</summary>
+    public RiskAssessment? Risk { get; set; }
+    public List<RiskScorer.Factor> RiskFactors { get; set; } = [];
 
     /// <summary>Feature 7: this shop's report on the order (if any) and what other shops reported about the number.</summary>
     public FraudReport? FraudReport { get; set; }
