@@ -20,6 +20,9 @@
     <PackageReference Include="MySqlConnector" Version="2.6.2" />
     <PackageReference Include="Pomelo.EntityFrameworkCore.MySql" Version="9.0.0" />
     <PackageReference Include="SkiaSharp.HarfBuzz" Version="3.119.1" />
+    <!-- Linux native libraries, so review cards and ROI charts render on a Linux host (Render). -->
+    <PackageReference Include="SkiaSharp.NativeAssets.Linux" Version="3.119.1" />
+    <PackageReference Include="HarfBuzzSharp.NativeAssets.Linux" Version="8.3.1.2" />
   </ItemGroup>
 
 </Project>

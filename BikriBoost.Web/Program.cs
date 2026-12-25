@@ -11,7 +11,16 @@ var builder = WebApplication.CreateBuilder(args);
 var cs = builder.Configuration.GetConnectionString("Default");
 builder.Services.AddHttpContextAccessor();
 builder.Services.AddScoped<ICurrentMerchant, HttpCurrentMerchant>();
-var localDemo = builder.Environment.IsDevelopment() && builder.Configuration["Database:Provider"] == "Sqlite";
+// Demo:Hosted runs the same self-seeding SQLite demo on a public host, in Production mode
+// (no developer error pages). Its data is rebuilt whenever the host restarts.
+var hostedDemo = builder.Configuration.GetValue("Demo:Hosted", false);
+var localDemo = (builder.Environment.IsDevelopment() || hostedDemo) && builder.Configuration["Database:Provider"] == "Sqlite";
+if (hostedDemo && string.IsNullOrEmpty(builder.Configuration["FraudRegistry:HmacSecret"]))
+{
+    // No secret was configured on the host: use a random one for this run. Safe because the demo
+    // database is recreated on every start, so no stored hash needs the old secret.
+    builder.Configuration["FraudRegistry:HmacSecret"] = Convert.ToHexString(System.Security.Cryptography.RandomNumberGenerator.GetBytes(32));
+}
 Directory.CreateDirectory(Path.Combine(builder.Environment.ContentRootPath, "App_Data"));
 builder.Services.AddDbContext<AppDbContext>(o =>
 {
@@ -79,7 +88,7 @@ builder.Services.AddControllersWithViews(o =>
 
 var app = builder.Build();
 
-if (app.Environment.IsDevelopment())
+if (app.Environment.IsDevelopment() || localDemo)
 {
     if (localDemo)
     {
@@ -94,7 +103,7 @@ if (app.Environment.IsDevelopment())
         await SalesDemoSeeder.Seed(app.Services, app.Environment);
     }
 }
-else
+if (!app.Environment.IsDevelopment())
 {
     app.UseExceptionHandler("/Home/Error");
     app.UseHsts();

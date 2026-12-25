@@ -1,0 +1,12 @@
+**/bin/
+**/obj/
+**/App_Data/
+.git/
+.tools/
+.vscode/
+artifacts/
+document_work/
+reports/
+research_notes/
+share/
+BikriBoost.Tests/
