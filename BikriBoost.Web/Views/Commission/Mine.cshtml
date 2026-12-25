@@ -1,0 +1,16 @@
+@model List<BikriBoost.Web.Models.Entities.CommissionEntry>
+@{ ViewData["Title"] = "My commission"; }
+
+<div class="page-head"><h1 class="h3">My commission</h1></div>
+
+<div class="table-responsive">
+    <table class="table table-hover bg-white">
+        <thead><tr><th>Order</th><th class="text-end">Amount</th><th>Status</th><th>Credited</th></tr></thead>
+        <tbody>
+        @foreach (var c in Model)
+        {
+            <tr><td>@c.Order?.OrderNumber</td><td class="text-end">@c.Amount.ToString("N0")</td><td>@c.Status</td><td>@c.CreditedAt.AddHours(6).ToString("d MMM yyyy")</td></tr>
+        }
+        </tbody>
+    </table>
+</div>

@@ -16,7 +16,7 @@ Directory.CreateDirectory(Path.Combine(builder.Environment.ContentRootPath, "App
 builder.Services.AddDbContext<AppDbContext>(o =>
 {
     if (localDemo)
-        o.UseSqlite($"Data Source={Path.Combine(builder.Environment.ContentRootPath, "App_Data", "marketing-demo.db")}");
+        o.UseSqlite($"Data Source={Path.Combine(builder.Environment.ContentRootPath, "App_Data", builder.Configuration["Demo:DatabaseFile"] ?? "marketing-demo.db")}");
     else
         o.UseMySql(cs ?? throw new InvalidOperationException("Connection string Default is missing."), new MariaDbServerVersion(new Version(10, 4, 32)));
 });
@@ -40,6 +40,17 @@ builder.Services.AddScoped<OrderTextParser>();
 builder.Services.AddScoped<OrderService>();
 builder.Services.AddScoped<OrderLifecycleService>();
 builder.Services.AddScoped<PaymentVerificationService>();
+builder.Services.AddScoped<FraudRegistryService>();   // Feature 7
+builder.Services.AddScoped<RiskScorer>();             // Feature 6
+builder.Services.AddScoped<SettlementMatcher>();      // Feature 9
+builder.Services.AddScoped<ProductService>();
+builder.Services.AddScoped<AttendanceService>();
+builder.Services.AddScoped<PayrollService>();
+builder.Services.AddScoped<CommissionService>();
+builder.Services.AddScoped<ReturnService>();
+builder.Services.AddScoped<AuditService>();
+builder.Services.AddScoped<ModeratorMetricsService>();
+builder.Services.AddScoped<StaffService>();
 builder.Services.AddScoped<MarketingUnitOfWork>();
 builder.Services.AddScoped<ApprovalService>();
 builder.Services.AddScoped<PostComposer>();
@@ -93,6 +104,7 @@ app.UseHttpsRedirection();
 app.UseRouting();
 
 app.UseAuthentication();
+app.UseActiveAccountCheck(); // Feature 15: switched-off accounts are signed out on every page
 app.UseAuthorization();
 
 app.MapStaticAssets();

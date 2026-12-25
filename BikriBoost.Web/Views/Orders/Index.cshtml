@@ -53,7 +53,7 @@ else
 {
     <div class="table-responsive">
         <table class="table table-hover bg-white">
-            <thead><tr><th>Order</th><th>Customer</th><th>District</th><th class="text-end">Total (Tk)</th><th>Status</th><th>Created</th></tr></thead>
+            <thead><tr><th>Order</th><th>Customer</th><th>District</th><th class="text-end">Total (Tk)</th><th>Status</th><th>Risk</th><th>Created</th></tr></thead>
             <tbody>
                 @foreach (var o in Model.Orders)
                 {
@@ -66,6 +66,7 @@ else
                             <partial name="_StatusBadge" model="o.Status" />
                             @if (o.Locked) { <span class="badge text-bg-danger">advance due</span> }
                         </td>
+                        <td><partial name="_RiskBadge" model="o.Risk" /></td>
                         <td class="small text-muted">@o.CreatedAt.AddHours(6).ToString("d MMM, h:mm tt")</td>
                     </tr>
                 }

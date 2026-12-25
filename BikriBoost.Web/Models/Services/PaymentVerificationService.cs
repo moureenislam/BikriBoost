@@ -9,6 +9,7 @@ namespace BikriBoost.Web.Models.Services;
 /// Feature 4 · Automated MFS Payment &amp; TrxID Verification (manual send-money path).
 ///   - The shop can ask for an advance (1 taka up to the order total) before dispatch;
 ///     the order is then locked for dispatch until the advance is confirmed.
+///   - It can never be set below the advance the risk check demands (Feature 6), unless the owner overrode it.
 ///   - A transaction ID can be used only once per provider on the whole platform
 ///     (checked here, and enforced by the unique database index on Provider + TrxId).
 ///   - The TrxID must look right for the provider: bKash 10 letters/digits, Nagad 8–12.
@@ -44,6 +45,10 @@ public class PaymentVerificationService(AppDbContext db)
             throw new RuleViolationException($"The advance cannot be more than the order total (Tk {order.Total:N0}).");
         if (amount < order.AdvancePaid)
             throw new RuleViolationException($"Tk {order.AdvancePaid:N0} is already paid; the advance cannot be lower than that.");
+        if (await db.RiskAssessments.FirstOrDefaultAsync(r => r.OrderId == orderId) is { } assessment
+            && RiskScorer.RequiredAdvance(assessment, order) is var minimum && amount < minimum)
+            throw new RuleViolationException(
+                $"The risk check requires at least Tk {minimum:N0} in advance (Feature 6). Only the owner's written override can remove it.");
 
         order.AdvanceRequired = amount;
         order.IsLockedForAdvance = order.AdvancePaid < amount;

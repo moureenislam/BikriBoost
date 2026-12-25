@@ -1,3 +1,4 @@
+using Microsoft.Extensions.Configuration;
 using System.Net;
 using BikriBoost.Tests.Integration;
 using BikriBoost.Web.Models.Data;
@@ -8,7 +9,16 @@ namespace BikriBoost.Tests.Unit;
 
 public class Feature1Tests
 {
-    private static InboxService Inbox(AppDbContext db) => new(db, new MarketingUnitOfWork(db), new OrderService(db, new BikriBoost.Web.Jobs.JobMerchant(db.CurrentMerchantId!.Value)), TimeProvider.System);
+    private static readonly Microsoft.Extensions.Configuration.IConfiguration Config = new Microsoft.Extensions.Configuration.ConfigurationBuilder()
+        .AddInMemoryCollection(new Dictionary<string, string?> { ["FraudRegistry:HmacSecret"] = "test-only-fraud-registry-secret" })
+        .Build();
+
+    private static InboxService Inbox(AppDbContext db)
+    {
+        var merchant = new BikriBoost.Web.Jobs.JobMerchant(db.CurrentMerchantId!.Value);
+        var registry = new FraudRegistryService(db, merchant, Config);
+        return new(db, new MarketingUnitOfWork(db), new OrderService(db, registry, new RiskScorer(db, registry), merchant), TimeProvider.System);
+    }
     private static InboundMessage Msg(string id, string thread = "psid-1", ChannelType type = ChannelType.Messenger, string? phone = null, string body = "Hello", string? entryRef = null) =>
         new(type, "page-1", "Shop Page", thread, "Rahim", phone, body, id, DateTime.UtcNow, entryRef);
     private static ChatOrderInput Order(string phone = "01711000099", int quantity = 1) => new("Rahim", phone, "House 1, Mirpur", 1, null, 1, quantity, 80, PaymentMethod.Cod);

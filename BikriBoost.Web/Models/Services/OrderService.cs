@@ -8,7 +8,7 @@ namespace BikriBoost.Web.Models.Services;
 /// Turns a checked draft (Feature 2) into a Pending order: finds or creates the customer by phone,
 /// and prices the items. The new order starts as Pending.
 /// </summary>
-public class OrderService(AppDbContext db, ICurrentMerchant currentMerchant)
+public class OrderService(AppDbContext db, FraudRegistryService registry, RiskScorer risk, ICurrentMerchant currentMerchant)
 {
     public const decimal DhakaDeliveryCharge = 70m;
     public const decimal OutsideDhakaDeliveryCharge = 130m;
@@ -42,13 +42,15 @@ public class OrderService(AppDbContext db, ICurrentMerchant currentMerchant)
         var ids = lines.Select(l => l.ProductVariantId!.Value).ToList();
         var variants = await db.ProductVariants.Where(v => ids.Contains(v.Id)).ToDictionaryAsync(v => v.Id);
         if (variants.Count != ids.Count) throw new RuleViolationException("One of the items is not in this shop's catalogue.");
+        if (variants.Values.FirstOrDefault(v => v.IsLockedOut) is { } locked) // Feature 16: out-of-stock items cannot be ordered
+            throw new RuleViolationException($"{locked.Sku} is out of stock (locked out of new orders). Choose another item.");
 
         await using var tx = await db.Database.BeginTransactionAsync();
 
         var customer = await db.Customers.FirstOrDefaultAsync(c => c.Phone == phone);
         if (customer is null)
         {
-            customer = new Customer { MerchantId = merchantId, Phone = phone };
+            customer = new Customer { MerchantId = merchantId, Phone = phone, PhoneHmac = registry.Hash(phone) }; // Feature 7
             db.Customers.Add(customer);
         }
         customer.Name = input.Name.Trim();
@@ -89,6 +91,7 @@ public class OrderService(AppDbContext db, ICurrentMerchant currentMerchant)
             Note = input.DraftId is null ? "Created" : "Created from chat draft",
         });
         db.Orders.Add(order);
+        await risk.AssessAsync(order); // Feature 6: score it (and lock it for an advance if risky) before it is saved
 
         await db.SaveChangesAsync();
 

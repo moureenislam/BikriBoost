@@ -1,0 +1,32 @@
+@model ModeratorMetricsViewModel
+@{ ViewData["Title"] = "Moderator metrics"; }
+
+<div class="page-head">
+    <h1 class="h3">Moderator metrics</h1>
+    <p class="page-sub">Feature 14 — @Model.From.ToString("d MMM") to @Model.To.ToString("d MMM yyyy").</p>
+</div>
+
+<form method="get" class="row g-2 mb-3">
+    <div class="col-auto"><input type="date" name="from" value="@Model.From.ToString("yyyy-MM-dd")" class="form-control" /></div>
+    <div class="col-auto"><input type="date" name="to" value="@Model.To.ToString("yyyy-MM-dd")" class="form-control" /></div>
+    <div class="col-auto"><button class="btn btn-outline-secondary">Filter</button></div>
+</form>
+
+<div class="table-responsive">
+    <table class="table table-hover bg-white">
+        <thead><tr><th>Date</th><th>Moderator</th><th class="text-end">Messages handled</th><th class="text-end">Avg response</th><th class="text-end">Orders confirmed</th><th class="text-end">Orders settled</th></tr></thead>
+        <tbody>
+        @foreach (var m in Model.Rows)
+        {
+            <tr>
+                <td>@m.Date.ToString("d MMM yyyy")</td>
+                <td>@(m.User?.FullName ?? m.UserId)</td>
+                <td class="text-end">@m.MessagesHandled</td>
+                <td class="text-end">@(m.AvgResponseSeconds > 0 ? $"{m.AvgResponseSeconds / 60}m {m.AvgResponseSeconds % 60}s" : "—")</td>
+                <td class="text-end">@m.OrdersConfirmed</td>
+                <td class="text-end">@m.OrdersSettled</td>
+            </tr>
+        }
+        </tbody>
+    </table>
+</div>

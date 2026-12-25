@@ -1,0 +1,42 @@
+@model SettlementReviewViewModel
+@{
+    var b = Model.Batch;
+    ViewData["Title"] = "Settlement review";
+}
+
+<div class="d-flex align-items-center mb-2">
+    <h1 class="h4 mb-0">@b.Courier!.Name sheet · @b.FileName</h1>
+    <a asp-action="Index" class="ms-auto small">← All sheets</a>
+</div>
+<p class="text-muted">@b.TotalLines lines · <strong>@b.MatchedLines matched</strong> · @(b.TotalLines - b.MatchedLines) flagged · payout Tk @b.TotalPayout.ToString("N2")</p>
+
+<div class="table-responsive">
+    <table class="table bg-white">
+        <thead>
+            <tr><th>Consignment</th><th>Order</th><th class="text-end">Collected</th><th class="text-end">Charge</th><th class="text-end">Paid</th><th>Result</th></tr>
+        </thead>
+        <tbody>
+            @foreach (var (line, problem, orderNumber, orderId) in Model.Lines)
+            {
+                <tr class="@(problem is null ? "" : "table-warning")">
+                    <td><code>@line.ConsignmentId</code></td>
+                    <td>@if (orderId is int id) { <a asp-controller="Orders" asp-action="Details" asp-route-id="@id">@orderNumber</a> } else { <span class="text-muted">—</span> }</td>
+                    <td class="text-end">@line.CollectedAmount.ToString("N2")</td>
+                    <td class="text-end">@line.DeliveryFee.ToString("N2")</td>
+                    <td class="text-end">@line.NetPayout.ToString("N2")</td>
+                    <td>
+                        @if (problem is null)
+                        {
+                            <span class="badge text-bg-success">Matched</span>
+                        }
+                        else
+                        {
+                            <span class="badge text-bg-danger">@problem.Type</span>
+                            <div class="small">@problem.Note (expected Tk @problem.ExpectedAmount.ToString("N2"), got Tk @problem.ActualAmount.ToString("N2"))</div>
+                        }
+                    </td>
+                </tr>
+            }
+        </tbody>
+    </table>
+</div>

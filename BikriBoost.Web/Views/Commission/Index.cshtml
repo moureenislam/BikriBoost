@@ -1,0 +1,16 @@
+@model CommissionLedgerViewModel
+@{ ViewData["Title"] = "Commission ledger"; }
+
+<div class="page-head"><h1 class="h3">Commission ledger</h1><p class="page-sub">Feature 14 — credited only on Settled orders; Paid once included in an approved payroll run.</p></div>
+
+<div class="table-responsive">
+    <table class="table table-hover bg-white">
+        <thead><tr><th>Moderator</th><th class="text-end">Credited (unpaid)</th><th class="text-end">Paid</th></tr></thead>
+        <tbody>
+        @foreach (var r in Model.Rows)
+        {
+            <tr><td>@r.Name</td><td class="text-end">@r.Credited.ToString("N0")</td><td class="text-end">@r.Paid.ToString("N0")</td></tr>
+        }
+        </tbody>
+    </table>
+</div>

@@ -1,0 +1,54 @@
+@model AuditIndexViewModel
+@{ ViewData["Title"] = "Audit log"; }
+
+<div class="page-head">
+    <div>
+        <h1 class="h3">Audit log</h1>
+        <p class="page-sub">Feature 15 — append-only; each row's hash chains to the one before it.</p>
+    </div>
+    <form asp-action="Verify" method="post"><button class="btn btn-outline-secondary">Verify integrity</button></form>
+</div>
+
+<form method="get" class="row g-2 mb-3">
+    <div class="col-auto">
+        <select name="userId" class="form-select">
+            <option value="">Everyone</option>
+            @foreach (var u in Model.UserNames.OrderBy(x => x.Value))
+            {
+                <option value="@u.Key" selected="@(u.Key == Model.UserId ? "selected" : null)">@u.Value</option>
+            }
+        </select>
+    </div>
+    <div class="col-auto">
+        <select name="entityType" class="form-select">
+            <option value="">All record types</option>
+            @foreach (var t in new[] { "Order", "Payment", "Product", "ProductVariant", "ReturnCase", "Shift", "Attendance", "Salary", "PayrollRun", "Payslip", "Staff", "StaffRole" })
+            {
+                <option value="@t" selected="@(t == Model.EntityType ? "selected" : null)">@t</option>
+            }
+        </select>
+    </div>
+    <div class="col-auto"><input type="datetime-local" name="from" value="@Model.From?.ToString("yyyy-MM-ddTHH:mm")" class="form-control" title="From (Bangladesh time)" /></div>
+    <div class="col-auto"><input type="datetime-local" name="to" value="@Model.To?.ToString("yyyy-MM-ddTHH:mm")" class="form-control" title="To (Bangladesh time)" /></div>
+    <div class="col-auto"><button class="btn btn-outline-secondary">Filter</button></div>
+</form>
+
+<div class="table-responsive">
+    <table class="table table-hover bg-white">
+        <thead><tr><th>#</th><th>When</th><th>Who</th><th>Action</th><th>Entity</th><th>Changes</th><th>IP</th></tr></thead>
+        <tbody>
+        @foreach (var e in Model.Events)
+        {
+            <tr>
+                <td>@e.Id</td>
+                <td class="small">@e.OccurredAt.AddHours(6).ToString("d MMM yyyy, h:mm tt")</td>
+                <td>@(e.UserId != null && Model.UserNames.TryGetValue(e.UserId, out var who) ? who : "system")</td>
+                <td>@e.Action</td>
+                <td>@e.EntityType #@e.EntityId</td>
+                <td class="small text-muted" style="max-width:280px;overflow-wrap:anywhere">@e.ChangesJson</td>
+                <td class="small text-muted">@e.IpAddress</td>
+            </tr>
+        }
+        </tbody>
+    </table>
+</div>

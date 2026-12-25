@@ -1,0 +1,54 @@
+@model PayrollIndexViewModel
+@{ ViewData["Title"] = "Payroll"; }
+
+<div class="page-head"><h1 class="h3">Payroll</h1><p class="page-sub">Feature 13 — salary structures and monthly runs, built from attendance (12) and commission (14).</p></div>
+
+<h2 class="h5">Salary structures</h2>
+<div class="table-responsive mb-3">
+    <table class="table table-sm bg-white">
+        <thead><tr><th>Staff</th><th class="text-end">Base pay</th><th class="text-end">OT/hr</th><th class="text-end">Working days</th><th class="text-end">Commission %</th><th>Effective from</th></tr></thead>
+        <tbody>
+        @foreach (var s in Model.Salaries)
+        {
+            <tr><td>@s.User?.FullName</td><td class="text-end">@s.MonthlyBasePay.ToString("N0")</td><td class="text-end">@s.OvertimeRatePerHour.ToString("N0")</td><td class="text-end">@s.WorkingDaysPerMonth</td><td class="text-end">@s.CommissionPercent</td><td>@s.EffectiveFrom</td></tr>
+        }
+        </tbody>
+    </table>
+</div>
+<form asp-action="SetSalary" method="post" class="row g-2 align-items-end mb-4">
+    <div class="col-auto">
+        <label class="form-label small mb-0">Staff</label>
+        <select name="userId" class="form-select form-select-sm">
+            @foreach (var s in Model.Staff) { <option value="@s.Id">@s.Name</option> }
+        </select>
+    </div>
+    <div class="col-auto"><label class="form-label small mb-0">Base pay (Tk)</label><input name="monthlyBasePay" type="number" step="0.01" class="form-control form-control-sm" style="width:110px" /></div>
+    <div class="col-auto"><label class="form-label small mb-0">OT rate/hr</label><input name="overtimeRatePerHour" type="number" step="0.01" class="form-control form-control-sm" style="width:100px" /></div>
+    <div class="col-auto"><label class="form-label small mb-0">Working days</label><input name="workingDaysPerMonth" type="number" value="26" class="form-control form-control-sm" style="width:90px" /></div>
+    <div class="col-auto"><label class="form-label small mb-0">Commission %</label><input name="commissionPercent" type="number" step="0.01" class="form-control form-control-sm" style="width:90px" /></div>
+    <div class="col-auto"><label class="form-label small mb-0">Effective from</label><input name="effectiveFrom" type="date" class="form-control form-control-sm" /></div>
+    <div class="col-auto"><button class="btn btn-sm btn-primary">Save</button></div>
+</form>
+
+<h2 class="h5">Payroll runs</h2>
+<form asp-action="CreateRun" method="post" class="row g-2 align-items-end mb-3">
+    <div class="col-auto"><label class="form-label small mb-0">Year</label><input name="year" type="number" value="@DateTime.UtcNow.Year" class="form-control form-control-sm" style="width:90px" /></div>
+    <div class="col-auto"><label class="form-label small mb-0">Month</label><input name="month" type="number" min="1" max="12" value="@DateTime.UtcNow.Month" class="form-control form-control-sm" style="width:80px" /></div>
+    <div class="col-auto"><button class="btn btn-sm btn-primary">Create run</button></div>
+</form>
+<div class="table-responsive">
+    <table class="table table-hover bg-white">
+        <thead><tr><th>Period</th><th>Status</th><th>Supersedes</th><th></th></tr></thead>
+        <tbody>
+        @foreach (var r in Model.Runs)
+        {
+            <tr>
+                <td>@r.PeriodYear-@r.PeriodMonth.ToString("D2")</td>
+                <td>@r.Status</td>
+                <td>@(r.SupersedesRunId is int sid ? $"Run #{sid}" : "—")</td>
+                <td><a asp-action="Details" asp-route-id="@r.Id" class="btn btn-sm btn-outline-secondary">Open</a></td>
+            </tr>
+        }
+        </tbody>
+    </table>
+</div>

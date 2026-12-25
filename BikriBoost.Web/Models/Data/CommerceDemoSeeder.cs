@@ -14,7 +14,7 @@ public static class CommerceDemoSeeder
         var root = scope.ServiceProvider.GetRequiredService<AppDbContext>();
         var merchant = await root.Merchants.SingleAsync(m => m.Slug == "demo-shop");
         await using var db = new AppDbContext(scope.ServiceProvider.GetRequiredService<DbContextOptions<AppDbContext>>(), new JobMerchant(merchant.Id));
-        await SeedInbox(db);
+        await SeedInbox(db, scope.ServiceProvider.GetRequiredService<IConfiguration>());
         await SeedTracking(db);
     }
 
@@ -56,11 +56,13 @@ public static class CommerceDemoSeeder
         await db.SaveChangesAsync();
     }
 
-    private static async Task SeedInbox(AppDbContext db)
+    private static async Task SeedInbox(AppDbContext db, IConfiguration config)
     {
         if (await db.Channels.AnyAsync())
             return;
-        var inbox = new InboxService(db, new MarketingUnitOfWork(db), new OrderService(db, new JobMerchant(db.CurrentMerchantId!.Value)), TimeProvider.System);
+        var jobMerchant = new JobMerchant(db.CurrentMerchantId!.Value);
+        var registry = new FraudRegistryService(db, jobMerchant, config);
+        var inbox = new InboxService(db, new MarketingUnitOfWork(db), new OrderService(db, registry, new RiskScorer(db, registry), jobMerchant), TimeProvider.System);
         var now = DateTime.UtcNow;
         (ChannelType Type, string Channel, string Name, string Thread, string Sender, string? Phone, string Body, int MinutesAgo, string? Ref)[] messages =
         [

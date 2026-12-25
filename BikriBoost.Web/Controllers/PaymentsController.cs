@@ -15,16 +15,18 @@ public class PaymentsController(AppDbContext db, PaymentVerificationService paym
     [HttpPost, Authorize(Roles = $"{Owner},{Moderator}"), ValidateAntiForgeryToken]
     public async Task<IActionResult> RequestAdvance(int orderId, decimal amount)
     {
-        await TryRunAsync(() => payments.RequestAdvanceAsync(orderId, amount),
-            $"Advance of Tk {amount:N0} requested. The order cannot be dispatched until it is paid and confirmed.");
+        if (await TryRunAsync(() => payments.RequestAdvanceAsync(orderId, amount),
+            $"Advance of Tk {amount:N0} requested. The order cannot be dispatched until it is paid and confirmed."))
+            await AuditAsync(AuditAction.Update, "Order", orderId, new { advanceRequested = amount });
         return RedirectToAction("Details", "Orders", new { id = orderId });
     }
 
     [HttpPost, Authorize(Roles = $"{Owner},{Moderator}"), ValidateAntiForgeryToken]
     public async Task<IActionResult> Submit(int orderId, PaymentProvider provider, string trxId, decimal amount, string senderPhone)
     {
-        await TryRunAsync(() => payments.SubmitAsync(orderId, provider, trxId, amount, senderPhone),
-            "TrxID submitted. It is waiting for the owner to confirm the money arrived.");
+        if (await TryRunAsync(() => payments.SubmitAsync(orderId, provider, trxId, amount, senderPhone),
+            "TrxID submitted. It is waiting for the owner to confirm the money arrived."))
+            await AuditAsync(AuditAction.Create, "Payment", orderId, new { provider, trxId, amount });
         return RedirectToAction("Details", "Orders", new { id = orderId });
     }
 
@@ -43,14 +45,16 @@ public class PaymentsController(AppDbContext db, PaymentVerificationService paym
     [HttpPost, Authorize(Roles = Owner), ValidateAntiForgeryToken]
     public async Task<IActionResult> Confirm(int id)
     {
-        await TryRunAsync(() => payments.ConfirmAsync(id, UserId, IsOwner), "Payment confirmed; the advance now counts.");
+        if (await TryRunAsync(() => payments.ConfirmAsync(id, UserId, IsOwner), "Payment confirmed; the advance now counts."))
+            await AuditAsync(AuditAction.Update, "Payment", id, new { status = "Confirmed" });
         return RedirectToAction(nameof(Review));
     }
 
     [HttpPost, Authorize(Roles = Owner), ValidateAntiForgeryToken]
     public async Task<IActionResult> Reject(int id, string reason)
     {
-        await TryRunAsync(() => payments.RejectAsync(id, reason, UserId, IsOwner), "Payment rejected.");
+        if (await TryRunAsync(() => payments.RejectAsync(id, reason, UserId, IsOwner), "Payment rejected."))
+            await AuditAsync(AuditAction.Update, "Payment", id, new { status = "Rejected", reason });
         return RedirectToAction(nameof(Review));
     }
 }

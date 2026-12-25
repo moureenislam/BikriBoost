@@ -13,9 +13,12 @@ namespace BikriBoost.Web.Models.Services;
 ///
 /// - Only the moves in <see cref="Allowed"/> are possible; anything else is refused.
 /// - Confirm reserves stock; Cancel releases it; Dispatch takes it out of the warehouse.
-/// - Dispatch is refused while the order is locked for an advance (Feature 4).
+/// - Confirm is refused for a variant that is locked out, and reserving/releasing re-applies the
+///   automatic safety-stock lockout (Feature 16, see StockLockout).
+/// - Dispatch is refused while the order is locked for an advance (asked by the shop in Feature 4,
+///   or set by the risk check in Feature 6).
 /// - Only the Owner marks Delivered or Returned.
-/// - Settled is never offered to a user: it is meant to come only from the courier settlement (Feature 9, a teammate's part).
+/// - Settled is never offered to a user: only SettlementMatcher (Feature 9) calls <see cref="MarkSettled"/>.
 /// - Every change writes an OrderStatusHistory row, inside one database transaction.
 /// </summary>
 public class OrderLifecycleService(AppDbContext db)
@@ -64,6 +67,16 @@ public class OrderLifecycleService(AppDbContext db)
             return Task.CompletedTask; // stock comes back only after QC inspection (Feature 11)
         });
 
+    /// <summary>Called only by SettlementMatcher (Feature 9), inside its own transaction.</summary>
+    internal void MarkSettled(Order order, string userId)
+    {
+        if (!CanMove(order.Status, OrderStatus.Settled))
+            throw new RuleViolationException($"Order {order.OrderNumber} is {order.Status}, so it cannot be settled.");
+        AddHistory(order, OrderStatus.Settled, userId, "Courier payment matched");
+        order.Status = OrderStatus.Settled;
+        order.SettledAt = DateTime.UtcNow;
+    }
+
     private async Task MoveAsync(int orderId, OrderStatus to, string userId, bool isOwner, string? note, Func<Order, Task> sideEffects)
     {
         var order = await db.Orders
@@ -96,11 +109,14 @@ public class OrderLifecycleService(AppDbContext db)
             Note = string.IsNullOrWhiteSpace(note) ? null : note.Trim(),
         });
 
-    private Task ReserveStockAsync(Order order)
+    private async Task ReserveStockAsync(Order order)
     {
         foreach (var item in order.Items)
         {
             var v = item.ProductVariant!;
+            if (v.IsLockedOut)
+                throw new RuleViolationException(
+                    $"{v.Sku} is locked out of new orders ({v.Available} available, safety threshold {v.SafetyThreshold}). Restock it first.");
             if (v.Available < item.Quantity)
                 throw new RuleViolationException($"Not enough stock for {v.Sku}: {v.Available} available, {item.Quantity} needed.");
             v.Reserved += item.Quantity;
@@ -110,9 +126,9 @@ public class OrderLifecycleService(AppDbContext db)
                 Quantity = item.Quantity, Status = ReservationStatus.Active,
             });
             AddStockEvent(order, v, StockEventType.Reserved, 0, $"Reserved {item.Quantity} for {order.OrderNumber}");
+            await StockLockout.ApplyAsync(db, v, null, order.Id); // Feature 16: lock when it reaches the safety threshold
         }
         order.ConfirmedAt = DateTime.UtcNow;
-        return Task.CompletedTask;
     }
 
     private async Task ReleaseStockAsync(Order order)
@@ -128,6 +144,7 @@ public class OrderLifecycleService(AppDbContext db)
                 r.Status = ReservationStatus.Released;
                 r.ReleasedAt = DateTime.UtcNow;
                 AddStockEvent(order, v, StockEventType.Released, 0, $"Released {r.Quantity} from cancelled {order.OrderNumber}");
+                await StockLockout.ApplyAsync(db, v, null, order.Id); // Feature 16: unlock if it is above the threshold again
             }
         }
         order.CancelledAt = DateTime.UtcNow;
@@ -137,7 +154,7 @@ public class OrderLifecycleService(AppDbContext db)
     {
         if (order.IsLockedForAdvance)
             throw new RuleViolationException(
-                $"Locked until the Tk {order.AdvanceDue:N0} advance is paid and confirmed by the owner (Feature 4).");
+                $"Locked until the Tk {order.AdvanceDue:N0} advance is paid and confirmed by the owner (Feature 4), or the owner overrides the risk lock with a written reason (Feature 6).");
         var consignmentId = rawConsignmentId?.Trim() ?? "";
         if (consignmentId == "")
             throw new RuleViolationException("Enter the courier's consignment ID before dispatch.");

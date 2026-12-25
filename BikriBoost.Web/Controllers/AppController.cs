@@ -1,4 +1,5 @@
 using BikriBoost.Web.Models.Data;
+using BikriBoost.Web.Models.Entities;
 using BikriBoost.Web.Models.Services;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -37,4 +38,13 @@ public abstract class AppController : Controller
         }
         return false;
     }
+
+    /// <summary>
+    /// Feature 15: writes one row to the tamper-evident audit log for the signed-in user,
+    /// with the caller's IP address. Call it only after the action succeeded.
+    /// </summary>
+    protected Task AuditAsync(AuditAction action, string entityType, object entityId, object? changes = null) =>
+        HttpContext.RequestServices.GetRequiredService<AuditService>().LogAsync(
+            UserId, action, entityType, entityId.ToString() ?? "", changes,
+            HttpContext.Connection.RemoteIpAddress?.ToString());
 }
