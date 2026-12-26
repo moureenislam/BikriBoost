@@ -1,5 +1,21 @@
 # BikriBoost
 
+## Get the full project (all 25 features)
+
+The branch `integration/all-features` contains every group member's work. Install
+[Git](https://git-scm.com/downloads) and the
+[.NET 10 SDK](https://dotnet.microsoft.com/download/dotnet/10.0), then run in PowerShell:
+
+```powershell
+git clone -b integration/all-features https://github.com/moureenislam/BikriBoost.git
+cd BikriBoost
+powershell -NoProfile -ExecutionPolicy Bypass -File .\Start-Demo.ps1 -DatabaseFile showcase-all-features.db
+```
+
+Open <http://localhost:5071> and sign in as `owner@demo.bikriboost.test` with password
+`Demo@12345`. The new database file is filled with demo data on first start.
+See [Features](#features) for where each feature's code and tests are.
+
 ## Open and test in VS Code (Windows)
 
 The complete current project is saved in this folder. Open **BikriBoost.code-workspace**
@@ -89,17 +105,43 @@ dotnet user-secrets set "ConnectionStrings:Default" "Server=localhost;Port=3306;
   DbContext, reference data and seeder `BikriBoost.Web/Models/Data/`, migrations `BikriBoost.Web/Models/Data/Migrations/`
 - **View**: `BikriBoost.Web/Views/` (Razor pages that only display a view model)
 - **Controller**: `BikriBoost.Web/Controllers/` (check the role, call one service, show a view or redirect)
-- Tests: `BikriBoost.Tests/Unit/`
+- Tests: `BikriBoost.Tests/Unit/` and `BikriBoost.Tests/Integration/`
 
 ## Features
 
 | # | Feature | Service (rules) | Controller | Tests |
 |---|---|---|---|---|
+| 1 | Unified social inbox | `InboxService` | `InboxController` | `Feature1Tests` |
 | 2 | In-chat order parsing & quick draft | `OrderTextParser`, `OrderService` | `OrdersController` (Capture, Create) | `OrderTextParserTests` |
-| 5 | Strict state-machine order lifecycle | `OrderLifecycleService` | `OrdersController` (Confirm, Dispatch, …) | `OrderLifecycleTests` |
+| 3 | Invoices and pay links | `InvoiceService` | `InvoicesController` | `Feature3Tests` |
 | 4 | MFS payment & TrxID verification | `PaymentVerificationService` | `PaymentsController` | `PaymentVerificationTests` |
+| 5 | Strict state-machine order lifecycle | `OrderLifecycleService` | `OrdersController` (Confirm, Dispatch, …) | `OrderLifecycleTests` |
+| 6 | Fake-order risk scoring | `RiskScorer` | `RiskController` | `RiskScorerTests` |
+| 7 | Shared cross-merchant fraud registry | `FraudRegistryService` | `FraudRegistryController` | `FraudRegistryTests` |
+| 8 | Courier routing | `CourierRecommender` | `CouriersController` | `Feature8Tests` |
+| 9 | Courier COD settlement reconciliation | `SettlementMatcher` | `SettlementsController` | `SettlementMatcherTests` |
+| 10 | Customer tracking portal | `TrackingService` | `TrackingController` | `Feature10Tests` |
+| 11 | Returns, quality check and exchanges | `ReturnService` | `ReturnsController` | `Feature11Tests`, `Feature11ExchangeTests` |
+| 12 | Attendance & shifts | `AttendanceService` | `AttendanceController` | `Feature12Tests` |
+| 13 | Payroll | `PayrollService` | `PayrollController` | `Feature13Tests`, `Feature13CorrectionTests` |
+| 14 | Commission & moderator metrics | `CommissionService`, `ModeratorMetricsService` | `CommissionController` | `Feature14Tests`, `Feature14ModeratorMetricsTests` |
+| 15 | Staff roles & audit log | `StaffService`, `AuditService` | `StaffController`, `AuditController` | `Feature15Tests`, `Feature15RolesTests`, `Feature15StaffTests` |
+| 16 | SKU matrix, stock & automatic lockout | `ProductService`, `StockLockout` | `ProductsController` | `Feature16Tests`, `Feature16LockoutTests` |
+| 17 | Social post composer | `PostComposer` | `ComposerController` | `Feature17Tests` |
+| 18 | Post approvals & image annotations | `ApprovalService` | `ApprovalsController` | `Feature18Tests` |
+| 19 | Marketing calendar & stock checks | `SchedulingService` | `CalendarController` | `Feature19Tests` |
+| 20 | Assets & brand kit validation | `AssetService`, `BrandComplianceChecker` | `AssetsController` | `Feature20Tests` |
+| 21 | Campaigns, coupons & attribution | `CampaignService` | `CampaignsController` | `Feature21Tests` |
+| 22 | Net realized ROI | `RoiCalculator` | `DashboardController` | `Feature22Tests` |
+| 23 | Creative fatigue detection | `FatigueDetector` | `AlertsController` | `Feature23Tests` |
+| 24 | Verified reviews | `ReviewService` | `ReviewsController` | `Feature24Tests` |
+| 25 | AI business coach | `CoachService`, `ClaudeCoachModel` | `CoachController` | `Feature25Tests` |
 
-How each one works, a demo script and known limitations: `docs/Viva_Notes_Features_2_5_4.md`.
+Features 1, 3, 8, 10 and 17–25 are explained in `docs/FEATURE_WALKTHROUGH.md`. For 6, 7, 9 and
+11–16, start with the service and its tests. The feature 25 chat needs an Anthropic API key
+in user secrets (`Coach:ApiKey`).
+
+Features 2, 4 and 5, with a demo script and known limitations: `docs/Viva_Notes_Features_2_5_4.md`.
 
 ## Running the tests
 
