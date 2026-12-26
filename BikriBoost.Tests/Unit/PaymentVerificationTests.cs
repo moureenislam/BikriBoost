@@ -1,3 +1,4 @@
+using System.Text;
 using BikriBoost.Web.Models.Entities;
 using BikriBoost.Web.Models.Services;
 using Microsoft.EntityFrameworkCore;
@@ -128,5 +129,107 @@ public class PaymentVerificationTests : IDisposable
         var second = await Assert.ThrowsAsync<RuleViolationException>(() =>
             _s.Payments.SubmitAsync(order.Id, PaymentProvider.Bkash, "RR12CD34EF", 130m, "01911000907"));
         Assert.Contains("already waiting", second.Message);
+    }
+
+    // Each order below: Tk 1,000 kurti + Tk 70 delivery = Tk 1,070; agreed courier charge Tk 60.
+
+    private async Task<Order> DispatchedOrderAsync(string consignmentId)
+    {
+        var order = await _s.NewOrderAsync();
+        if (order.IsLockedForAdvance) await _s.Risk.OverrideAsync(order.Id, "Known buyer, test override", TestDb.Owner1);
+        await _s.Lifecycle.ConfirmAsync(order.Id, TestDb.Owner1);
+        await _s.Lifecycle.DispatchAsync(order.Id, 1, consignmentId, 60m, TestDb.Owner1);
+        return order;
+    }
+
+    /// <summary>A payment waiting for the owner, as a paid pay link (Feature 3) leaves it. Possible at any order status.</summary>
+    private async Task<PaymentClaim> PayLinkClaimAsync(Order order, string trxId, decimal amount)
+    {
+        var claim = new PaymentClaim
+        {
+            MerchantId = order.MerchantId, OrderId = order.Id, Provider = PaymentProvider.Bkash, TrxId = trxId, Amount = amount,
+            SenderPhone = "01712345678", Source = PaymentClaimSource.GatewayCallback, Status = PaymentClaimStatus.Pending,
+        };
+        _s.Db.PaymentClaims.Add(claim);
+        await _s.Db.SaveChangesAsync();
+        return claim;
+    }
+
+    [Fact]
+    public async Task A_payment_confirmed_after_dispatch_lowers_the_courier_cash_and_the_order_still_settles()
+    {
+        var order = await DispatchedOrderAsync("SF-LATE-1");
+        var claim = await PayLinkClaimAsync(order, "LATE000001", 500m);
+
+        await new Services(_t).Payments.ConfirmAsync(claim.Id, TestDb.Owner1, isOwner: true); // a separate request
+
+        using (var fresh = _t.NewContext())
+            Assert.Equal(570m, (await fresh.Shipments.FirstAsync(sh => sh.OrderId == order.Id)).CodAmount); // 1,070 − 500
+
+        var s = new Services(_t);
+        await s.Lifecycle.MarkDeliveredAsync(order.Id, TestDb.Owner1, isOwner: true);
+        var sheet = await s.Settlements.ExpectedSheetCsvAsync(1);
+        Assert.Contains("SF-LATE-1,570.00,60.00,510.00", sheet);
+
+        await s.Settlements.ImportAsync(1, new MemoryStream(Encoding.UTF8.GetBytes(sheet)), "sheet.csv", TestDb.Owner1);
+        using var after = _t.NewContext();
+        Assert.Equal(OrderStatus.Settled, (await after.Orders.FirstAsync(o => o.Id == order.Id)).Status);
+        Assert.False(await after.Discrepancies.AnyAsync()); // not flagged as ShortCollected
+    }
+
+    [Fact]
+    public async Task A_payment_confirmed_after_delivery_is_allowed_and_keeps_what_the_courier_collected()
+    {
+        var order = await _s.DeliveredOrderAsync("SF-LATE-2");
+        var claim = await PayLinkClaimAsync(order, "LATE000002", 500m);
+
+        await _s.Payments.ConfirmAsync(claim.Id, TestDb.Owner1, isOwner: true);
+
+        using var fresh = _t.NewContext();
+        Assert.Equal(500m, (await fresh.Orders.FirstAsync(o => o.Id == order.Id)).AdvancePaid);
+        Assert.Equal(1070m, (await fresh.Shipments.FirstAsync(sh => sh.OrderId == order.Id)).CodAmount);
+    }
+
+    [Theory]
+    [InlineData(OrderStatus.Cancelled)]
+    [InlineData(OrderStatus.Returned)]
+    [InlineData(OrderStatus.Settled)]
+    public async Task A_payment_cannot_be_confirmed_on_a_finished_order_but_can_be_rejected(OrderStatus finished)
+    {
+        Order order;
+        if (finished == OrderStatus.Cancelled)
+        {
+            order = await _s.NewOrderAsync();
+            await _s.Lifecycle.CancelAsync(order.Id, TestDb.Owner1, "Customer changed their mind");
+        }
+        else
+        {
+            order = await _s.DeliveredOrderAsync("SF-DONE");
+            if (finished == OrderStatus.Returned)
+                await _s.Lifecycle.MarkReturnedAsync(order.Id, TestDb.Owner1, isOwner: true, "Sent back");
+            else
+                await _s.Settlements.ImportAsync(1, new MemoryStream(Encoding.UTF8.GetBytes(await _s.Settlements.ExpectedSheetCsvAsync(1))),
+                    "sheet.csv", TestDb.Owner1);
+        }
+        var claim = await PayLinkClaimAsync(order, "DONE000001", 500m);
+
+        var e = await Assert.ThrowsAsync<RuleViolationException>(() => _s.Payments.ConfirmAsync(claim.Id, TestDb.Owner1, isOwner: true));
+        Assert.Contains($"is {finished}", e.Message);
+        using (var fresh = _t.NewContext())
+        {
+            Assert.Equal(0m, (await fresh.Orders.FirstAsync(o => o.Id == order.Id)).AdvancePaid);
+            Assert.Equal(PaymentClaimStatus.Pending, (await fresh.PaymentClaims.FirstAsync(p => p.Id == claim.Id)).Status);
+        }
+
+        await _s.Payments.RejectAsync(claim.Id, "Order is finished; money refunded", TestDb.Owner1, isOwner: true);
+        Assert.Equal(PaymentClaimStatus.Rejected, claim.Status);
+    }
+
+    [Fact]
+    public async Task An_advance_cannot_be_asked_for_after_dispatch()
+    {
+        var order = await DispatchedOrderAsync("SF-LATE-3");
+        var e = await Assert.ThrowsAsync<RuleViolationException>(() => _s.Payments.RequestAdvanceAsync(order.Id, 130m));
+        Assert.Contains("before dispatch", e.Message);
     }
 }

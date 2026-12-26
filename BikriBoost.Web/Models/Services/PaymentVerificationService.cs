@@ -16,6 +16,8 @@ namespace BikriBoost.Web.Models.Services;
 ///   - The amount must equal the advance still due, to the poisha.
 ///   - Only one claim per order can wait for review at a time.
 ///   - Only the Owner confirms or rejects; a confirmed advance unlocks the order for dispatch.
+///   - A payment confirmed while the parcel is on its way lowers the cash the courier collects.
+///   - A payment cannot be confirmed on a Cancelled, Returned or Settled order.
 /// </summary>
 public class PaymentVerificationService(AppDbContext db)
 {
@@ -102,13 +104,20 @@ public class PaymentVerificationService(AppDbContext db)
     public async Task ConfirmAsync(int claimId, string userId, bool isOwner)
     {
         var claim = await PendingClaimForOwnerAsync(claimId, isOwner, "confirm");
+        var order = claim.Order!;
+        if (order.Status is OrderStatus.Cancelled or OrderStatus.Returned or OrderStatus.Settled)
+            throw new RuleViolationException(
+                $"Order {order.OrderNumber} is {order.Status}, so a payment can no longer be confirmed on it. Reject it with a reason, and refund the customer if the money arrived.");
+
         claim.Status = PaymentClaimStatus.Verified;
         claim.ReviewedByUserId = userId;
         claim.ReviewedAt = DateTime.UtcNow;
 
-        var order = claim.Order!;
         order.AdvancePaid += claim.Amount;
         if (order.AdvancePaid >= order.AdvanceRequired) order.IsLockedForAdvance = false;
+        // The parcel may already be with the courier: collect only what is still unpaid (Feature 9 checks this amount).
+        if (order.Shipment is { Status: not (ShipmentStatus.Delivered or ShipmentStatus.Returned) } shipment)
+            shipment.CodAmount = order.CodAmount;
         await db.SaveChangesAsync();
     }
 
@@ -126,7 +135,7 @@ public class PaymentVerificationService(AppDbContext db)
     private async Task<PaymentClaim> PendingClaimForOwnerAsync(int claimId, bool isOwner, string verb)
     {
         if (!isOwner) throw new RuleViolationException($"Only the shop owner, who receives the money, can {verb} a payment.");
-        var claim = await db.PaymentClaims.Include(p => p.Order).FirstOrDefaultAsync(p => p.Id == claimId)
+        var claim = await db.PaymentClaims.Include(p => p.Order!).ThenInclude(o => o.Shipment).FirstOrDefaultAsync(p => p.Id == claimId)
             ?? throw new RuleViolationException("Payment not found.");
         if (claim.Status != PaymentClaimStatus.Pending)
             throw new RuleViolationException($"This payment has already been {claim.Status.ToString().ToLowerInvariant()}.");

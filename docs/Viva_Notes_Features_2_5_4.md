@@ -65,8 +65,10 @@ A broken rule throws `RuleViolationException("message")` in the service. The con
 - The amount must equal the advance due **exactly** (Tk 0.01 short is refused).
 - One waiting claim per order. Only the Owner confirms or rejects (role attribute **and** service check).
 - Confirming adds to `AdvancePaid`; once the advance is covered the order **unlocks**, and the cash the courier collects drops by the advance.
+- If the parcel is **already with the courier** (a pay link can be paid late), confirming also lowers the shipment's `CodAmount`, so the customer isn't charged twice and Feature 9 can settle the order.
+- A payment can't be confirmed on a **Cancelled, Returned or Settled** order. The owner rejects it with a reason and refunds the customer.
 
-**Tests:** `PaymentVerificationTests`: asking locks dispatch until confirmed, advance limits (0, negative, total + 1, exactly the total), same TrxID from another shop in lower case refused, one poisha short refused vs exact accepted (boundary), malformed IDs, owner-only confirm unlocks the order, no advance due, one waiting claim.
+**Tests:** `PaymentVerificationTests`: asking locks dispatch until confirmed, advance limits (0, negative, total + 1, exactly the total), same TrxID from another shop in lower case refused, one poisha short refused vs exact accepted (boundary), malformed IDs, owner-only confirm unlocks the order, no advance due, one waiting claim, late payment lowers the courier's cash and the order still settles, finished orders refuse payments, no advance request after dispatch.
 
 ---
 
@@ -83,5 +85,6 @@ A broken rule throws `RuleViolationException("message")` in the service. The con
 ## Known limitations (be honest in the viva)
 
 - The fake-order risk check (Feature 6) can require an advance automatically; the shop can also ask for one itself.
+- If a payment is confirmed only after delivery, the courier's amount isn't changed, because the courier may already have collected the cash. The shop settles any overpayment with the customer.
 - Returned stock isn't restocked; it goes back into stock only after passing QC inspection (Feature 11).
 - Delivery charge is a simple default (Dhaka Tk 70, elsewhere Tk 130) that the moderator can edit.

@@ -59,6 +59,15 @@ Also added:
 orders through `OrderService`, so `CommerceDemoSeeder` and `Feature1Tests` were updated to pass them in.
 `OrderService` itself was not changed by the merge.
 
+## Changed after the merge
+
+These fixes are not part of the comparison above.
+
+- `PaymentVerificationService.ConfirmAsync` (feature 4): a payment confirmed after dispatch now lowers the
+  cash the courier collects, and payments can't be confirmed on Cancelled, Returned or Settled orders.
+- `PaymentVerificationTests`: tests for both rules, and for refusing an advance request after dispatch.
+- `docs/Viva_Notes_Features_2_5_4.md`: updated to match.
+
 ## Testing the merge
 
 All 278 automated tests passed on 27 December 2026. The rest of the merge work after that was documentation only.
