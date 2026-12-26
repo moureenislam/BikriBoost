@@ -2,12 +2,12 @@
 
 ## Get the full project (all 25 features)
 
-The branch `integration/all-features` contains every group member's work. Install
+The `main` branch contains every group member's work. Install
 [Git](https://git-scm.com/downloads) and the
 [.NET 10 SDK](https://dotnet.microsoft.com/download/dotnet/10.0), then run in PowerShell:
 
 ```powershell
-git clone -b integration/all-features https://github.com/moureenislam/BikriBoost.git
+git clone https://github.com/moureenislam/BikriBoost.git
 cd BikriBoost
 powershell -NoProfile -ExecutionPolicy Bypass -File .\Start-Demo.ps1 -DatabaseFile showcase-all-features.db
 ```
