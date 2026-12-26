@@ -44,7 +44,7 @@ A broken rule throws `RuleViolationException("message")` in the service. The con
 - Confirm **reserves** stock (`ProductVariant.Reserved`, a `StockReservation` row, a `StockEvent`); Cancel **releases** it; Dispatch takes it out of `Stock`.
 - Dispatch needs a courier and a consignment ID (unique per courier), and is refused while an advance is still due (Feature 4).
 - Only the **Owner** marks Delivered or Returned. The rule is in the service, not just the button.
-- **Settled** is never offered to a user; it is reserved for the courier settlement feature (a teammate's part).
+- **Settled** is never offered to a user; only the courier settlement feature (Feature 9) sets it, when the courier's payment matches.
 - Every move writes an `OrderStatusHistory` row (shown as the timeline).
 - **Two moderators, last unit:** `ProductVariant.Version` is a concurrency token. The second save fails with `DbUpdateConcurrencyException`, and the user sees "try again".
 
@@ -82,6 +82,6 @@ A broken rule throws `RuleViolationException("message")` in the service. The con
 
 ## Known limitations (be honest in the viva)
 
-- There is no automatic rule for *when* to ask for an advance yet; the shop decides. A fake-order risk score (a teammate's feature) can set it automatically later.
-- Returned stock isn't restocked; that waits for QC inspection (Feature 11).
+- The fake-order risk check (Feature 6) can require an advance automatically; the shop can also ask for one itself.
+- Returned stock isn't restocked; it goes back into stock only after passing QC inspection (Feature 11).
 - Delivery charge is a simple default (Dhaka Tk 70, elsewhere Tk 130) that the moderator can edit.

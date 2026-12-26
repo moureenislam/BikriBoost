@@ -6,7 +6,7 @@ This compares `main` before the merge (commit `a35cca5`, 21 December 2026) with 
 To check it yourself:
 
 ```
-git diff --stat a35cca5 main
+git diff --stat a35cca5 01199b2
 ```
 
 ## Not changed
@@ -59,8 +59,8 @@ Also added:
 orders through `OrderService`, so `CommerceDemoSeeder` and `Feature1Tests` were updated to pass them in.
 `OrderService` itself was not changed by the merge.
 
-## Testing
+## Testing the merge
 
-All 278 automated tests passed on 27 December 2026. After that, only documentation was changed.
+All 278 automated tests passed on 27 December 2026. The rest of the merge work after that was documentation only.
 The demo was also run from a fresh download using SQLite, and each feature's main page opened.
 The merged version has not been tested on MariaDB/XAMPP.
