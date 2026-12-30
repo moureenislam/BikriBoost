@@ -32,7 +32,7 @@ public enum FraudReportStatus { Active, Disputed, Withdrawn }
 public enum ShipmentStatus { Booked, PickedUp, InTransit, Delivered, Returned, Cancelled }
 public enum ShipmentEventSource { Webhook, Polling, Manual }
 public enum SettlementBatchStatus { Uploaded, Reviewed, Applied }
-public enum DiscrepancyType { MissingParcel, ShortPayment, FeeMismatch, UnknownConsignment, ShortCollected, AlreadySettled }
+public enum DiscrepancyType { MissingParcel, ShortPayment, FeeMismatch, UnknownConsignment, ShortCollected, AlreadySettled, OverCollected }
 public enum ReturnType { Return, Exchange }
 public enum ReturnStatus { Opened, Received, Inspected, Closed }
 public enum QcGrade { Pass, Damaged, Rejected }

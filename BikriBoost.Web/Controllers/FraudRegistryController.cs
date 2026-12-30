@@ -10,6 +10,7 @@ using static BikriBoost.Web.Models.Data.ReferenceData.RoleNames;
 namespace BikriBoost.Web.Controllers;
 
 /// <summary>Feature 7 · this shop's reports, a phone lookup, report and withdraw. Rules in FraudRegistryService.</summary>
+[Authorize(Roles = Owner + "," + Moderator)]
 public class FraudRegistryController(AppDbContext db, FraudRegistryService registry) : AppController
 {
     public async Task<IActionResult> Index(string? phone)

@@ -11,7 +11,7 @@ namespace BikriBoost.Web.Models.Services;
 /// Feature 9 · Automated Courier COD Settlement Reconciliation.
 /// The owner uploads the courier's payment sheet (CSV). Each line is matched to a dispatched
 /// parcel by consignment ID and checked:
-///   unknown consignment · already settled · customer paid less than the COD amount ·
+///   unknown consignment · already settled · customer paid less or more than the COD amount ·
 ///   courier charged more than agreed (Tk 1 tolerance) · payout ≠ collected − charge.
 /// A line that passes every check is "matched", and a matched Delivered order moves to Settled.
 /// This is the ONLY way an order becomes Settled, so commission (14) and ROI (22) count only real money.
@@ -96,6 +96,8 @@ public class SettlementMatcher(AppDbContext db, OrderLifecycleService lifecycle,
 
         if (row.Collected < expectedCollect)
             Flag(DiscrepancyType.ShortCollected, expectedCollect, row.Collected, $"Customer should have paid Tk {expectedCollect:N2}.");
+        else if (row.Collected > expectedCollect)
+            Flag(DiscrepancyType.OverCollected, expectedCollect, row.Collected, $"Customer should have paid only Tk {expectedCollect:N2}.");
         else if (row.Charge > expectedCharge + ChargeTolerance)
             Flag(DiscrepancyType.FeeMismatch, expectedCharge, row.Charge, $"Agreed courier charge is Tk {expectedCharge:N2}.");
         else if (row.Paid != row.Collected - row.Charge)

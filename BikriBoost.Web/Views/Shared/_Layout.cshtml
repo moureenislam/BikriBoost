@@ -69,9 +69,12 @@
                         <a class="side-link @Active("Tracking")" asp-controller="Tracking" asp-action="Index">Customer tracking</a>
                     }
 
+                    @if (User.IsInRole("Owner") || User.IsInRole("Moderator"))
+                    {
                     <div class="side-label">Protection</div>
                     <a class="side-link @Active("Risk")" asp-controller="Risk" asp-action="Queue">@Icon("shield") Risk queue</a>
                     <a class="side-link @Active("FraudRegistry")" asp-controller="FraudRegistry" asp-action="Index">@Icon("users") Fraud registry</a>
+                    }
 
                     <div class="side-label">Money</div>
                     <a class="side-link @Active("Payments")" asp-controller="Payments" asp-action="Review">@Icon("wallet") Payments</a>

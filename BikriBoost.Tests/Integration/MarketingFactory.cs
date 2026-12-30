@@ -40,6 +40,7 @@ public sealed class MarketingFactory : WebApplicationFactory<Program>
     protected override void ConfigureWebHost(IWebHostBuilder builder)
     {
         builder.UseEnvironment("Testing");
+        builder.UseSetting("FraudRegistry:HmacSecret", "test-only-secret"); // Feature 7 lookups need a key
         builder.ConfigureLogging(logging => logging.ClearProviders());
         builder.ConfigureServices(services =>
         {

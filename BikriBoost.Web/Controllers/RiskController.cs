@@ -10,6 +10,7 @@ using static BikriBoost.Web.Models.Data.ReferenceData.RoleNames;
 namespace BikriBoost.Web.Controllers;
 
 /// <summary>Feature 6 · the risk queue and the owner's written override. Scoring itself is in RiskScorer.</summary>
+[Authorize(Roles = Owner + "," + Moderator)]
 public class RiskController(AppDbContext db, RiskScorer risk) : AppController
 {
     public async Task<IActionResult> Queue()

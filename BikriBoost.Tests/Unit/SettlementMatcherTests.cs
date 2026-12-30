@@ -82,6 +82,22 @@ public class SettlementMatcherTests : IDisposable
     }
 
     [Fact]
+    public async Task Boundary_collecting_even_one_poisha_too_much_is_flagged()
+    {
+        var order = await _s.DeliveredOrderAsync("SF-40");
+        // The payout still equals collected minus charge, so only the over-collection is wrong.
+        var batch = await _s.Settlements.ImportAsync(1, Csv(
+            "consignment_id,collected_amount,charge,paid_amount\nSF-40,1070.01,60,1010.01\n"), "over.csv", TestDb.Owner1);
+
+        Assert.Equal(0, batch.MatchedLines);
+        var problem = await _s.Db.Discrepancies.SingleAsync(d => d.SettlementBatchId == batch.Id);
+        Assert.Equal(DiscrepancyType.OverCollected, problem.Type);
+        Assert.Equal(1070m, problem.ExpectedAmount);
+        Assert.Equal(1070.01m, problem.ActualAmount);
+        Assert.Equal(OrderStatus.Delivered, await StatusOf(order.Id));
+    }
+
+    [Fact]
     public async Task A_line_for_another_courier_is_unknown()
     {
         await _s.DeliveredOrderAsync("SF-30", courierId: 1);
