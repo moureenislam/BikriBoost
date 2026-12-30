@@ -1,4 +1,5 @@
 using System.Net;
+using System.Text.RegularExpressions;
 using BikriBoost.Web.Jobs;
 using BikriBoost.Web.Models.Data;
 using Microsoft.EntityFrameworkCore;
@@ -49,6 +50,30 @@ public class TeamIntegrationTests
         var html = await client.GetStringAsync("/Orders");
         Assert.Equal(shown, html.Contains("Risk queue"));
         Assert.Equal(shown, html.Contains("Fraud registry"));
+    }
+
+    [Theory]
+    [InlineData("Owner", 27)]
+    [InlineData("Moderator", 13)]
+    [InlineData("WarehouseClerk", 8)]
+    [InlineData("Marketer", 12)]
+    public async Task EveryPageHasTheSameMenuAndEveryLinkInItOpens(string role, int links)
+    {
+        using var factory = new MarketingFactory();
+        await factory.Seed();
+        using var client = factory.Client(role);
+        static List<string> Menu(string html) => Regex.Matches(html, "<a class=\"side-link[^>]*href=\"([^\"]+)\"").Select(m => m.Groups[1].Value).ToList();
+
+        var menu = Menu(await client.GetStringAsync("/Orders"));
+        Assert.Equal(links, menu.Count);
+        foreach (var path in menu)
+        {
+            var response = await client.GetAsync(path);
+            Assert.True(response.StatusCode == HttpStatusCode.OK, $"{role} cannot open {path}: {response.StatusCode}");
+            var html = await response.Content.ReadAsStringAsync();
+            Assert.Equal(menu, Menu(html));
+            Assert.Single(Regex.Matches(html, "class=\"side-link active\""));
+        }
     }
 
     [Fact]

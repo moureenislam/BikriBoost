@@ -1,9 +1,7 @@
 @{
-    // Which sidebar link is "active": compare the current controller/action with the link's.
+    // Current page, used to highlight its sidebar link.
     var controller = ViewContext.RouteData.Values["controller"]?.ToString();
     var action = ViewContext.RouteData.Values["action"]?.ToString();
-    string Active(string c, string? a = null) =>
-        controller == c && (a is null || action == a) ? "active" : "";
     var signedIn = User.Identity?.IsAuthenticated == true;
     var email = User.Identity?.Name ?? "";
     var role = new[] { "Owner", "Moderator", "WarehouseClerk", "Marketer" }.FirstOrDefault(User.IsInRole) ?? "User";
@@ -18,11 +16,54 @@
         ["scale"] = "<path d='M12 4v16M7 20h10M5 8h14'/><path d='m5 8-2.5 6a3 3 0 0 0 5 0L5 8ZM19 8l-2.5 6a3 3 0 0 0 5 0L19 8Z'/>",
         ["users"] = "<path d='M16 20v-1.5a3.5 3.5 0 0 0-3.5-3.5h-5A3.5 3.5 0 0 0 4 18.5V20'/><circle cx='10' cy='8' r='3.5'/><path d='M20 20v-1.5a3.5 3.5 0 0 0-2.5-3.35M15.5 4.6a3.5 3.5 0 0 1 0 6.8'/>",
         ["wallet"] = "<rect x='3' y='6' width='18' height='13' rx='2.5'/><path d='M3 10h18M16 14.5h2'/>",
+        ["inbox"] = "<path d='M4 13 6.5 5h11L20 13v6H4v-6Z'/><path d='M4 13h4.5l1.5 2.5h4l1.5-2.5H20'/>",
+        ["file"] = "<path d='M6 3h8l4 4v14H6V3Z'/><path d='M14 3v4h4M9 12h6M9 16h6'/>",
+        ["truck"] = "<path d='M3 6h11v10H3zM14 10h4l3 3v3h-7z'/><circle cx='7' cy='18' r='2'/><circle cx='17' cy='18' r='2'/>",
+        ["pin"] = "<path d='M12 21s7-6.2 7-11.5a7 7 0 0 0-14 0C5 14.8 12 21 12 21Z'/><circle cx='12' cy='9.5' r='2.5'/>",
+        ["return"] = "<path d='M9 14 4 9l5-5'/><path d='M4 9h10a6 6 0 0 1 0 12h-3'/>",
+        ["box"] = "<path d='m12 3 8 4.5v9L12 21l-8-4.5v-9L12 3Z'/><path d='m4 7.5 8 4.5 8-4.5M12 12v9'/>",
+        ["clock"] = "<circle cx='12' cy='12' r='9'/><path d='M12 7v5l3 2'/>",
+        ["percent"] = "<path d='M19 5 5 19'/><circle cx='7' cy='7' r='2.5'/><circle cx='17' cy='17' r='2.5'/>",
+        ["chart"] = "<path d='M4 20h16M7 16v-5M12 16V6M17 16v-8'/>",
+        ["edit"] = "<path d='M4 20h4L19 9l-4-4L4 16v4Z'/><path d='m13 7 4 4'/>",
+        ["check"] = "<circle cx='12' cy='12' r='9'/><path d='m8 12 3 3 5-6'/>",
+        ["calendar"] = "<rect x='4' y='5' width='16' height='15' rx='2'/><path d='M4 10h16M8 3v4M16 3v4'/>",
+        ["image"] = "<rect x='3' y='5' width='18' height='14' rx='2'/><circle cx='8.5' cy='10' r='1.5'/><path d='m4 18 6-5 3 2.5 3-3 5 4.5'/>",
+        ["tag"] = "<path d='M4 4h8l8 8-8 8-8-8V4Z'/><path d='M8.5 8.5h.01'/>",
+        ["bell"] = "<path d='M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15L6 16ZM10 21h4'/>",
+        ["star"] = "<path d='m12 4 2.5 5.2 5.5.8-4 3.9 1 5.6-5-2.7-5 2.7 1-5.6-4-3.9 5.5-.8L12 4Z'/>",
+        ["bulb"] = "<path d='M9 17h6M10 21h4M8 14a6 6 0 1 1 8 0c-.7.7-1 1.5-1 3H9c0-1.5-.3-2.300-1-3Z'/>",
         ["logout"] = "<path d='M15 4h3a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-3M10 17l5-5-5-5M15 12H4'/>",
         ["menu"] = "<path d='M4 7h16M4 12h16M4 17h16'/>",
     };
     Microsoft.AspNetCore.Html.IHtmlContent Icon(string name) => Html.Raw(
         $"<svg class='ico' viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round' aria-hidden='true'>{icons[name]}</svg>");
+    // The one menu for the whole app. Roles must match the [Authorize] rule on each page; "" means every signed-in user.
+    const string OM = "Owner,Moderator", OW = "Owner,WarehouseClerk", OMW = "Owner,Moderator,WarehouseClerk", OK = "Owner,Marketer";
+    var menu = new (string Group, (string Text, string Controller, string Action, string Icon, string Roles)[] Links)[]
+    {
+        ("Orders", [("All orders", "Orders", "Index", "orders", ""), ("New order from chat", "Orders", "Capture", "chat", OM),
+            ("Unified inbox", "Inbox", "Index", "inbox", OM), ("Invoices & pay links", "Invoices", "Index", "file", OM)]),
+        ("Protection", [("Risk queue", "Risk", "Queue", "shield", OM), ("Fraud registry", "FraudRegistry", "Index", "users", OM)]),
+        ("Delivery", [("Courier routing", "Couriers", "Index", "truck", OMW), ("Customer tracking", "Tracking", "Index", "pin", OMW),
+            ("Returns & QC", "Returns", "Index", "return", OW)]),
+        ("Money", [("Payments", "Payments", "Review", "wallet", ""), ("Settlements", "Settlements", "Index", "scale", "Owner")]),
+        ("Catalogue", [("Products & stock", "Products", "Index", "box", OW)]),
+        ("Team", [("Attendance & shifts", "Attendance", "Index", "clock", ""), ("Payroll", "Payroll", "Index", "wallet", "Owner"),
+            ("Commission ledger", "Commission", "Index", "percent", "Owner"), ("My commission", "Commission", "Mine", "percent", "Moderator"),
+            ("Moderator metrics", "Commission", "Metrics", "chart", "Owner")]),
+        ("Marketing", [("Post composer", "Composer", "Index", "edit", OK), ("Post approvals", "Approvals", "Index", "check", OK),
+            ("Marketing calendar", "Calendar", "Index", "calendar", OK), ("Assets & brand kit", "Assets", "Index", "image", OK),
+            ("Campaigns & coupons", "Campaigns", "Index", "tag", OK), ("Realized ROI", "Dashboard", "Index", "chart", OK),
+            ("Creative fatigue", "Alerts", "Index", "bell", OK)]),
+        ("Growth", [("Verified reviews", "Reviews", "Index", "star", "Owner,Moderator,Marketer"), ("Business coach", "Coach", "Index", "bulb", "")]),
+        ("Admin", [("Staff & roles", "Staff", "Index", "users", "Owner"), ("Audit log", "Audit", "Index", "file", "Owner")]),
+    };
+    var visible = menu.Select(g => (g.Group, Links: g.Links.Where(l => l.Roles == "" || l.Roles.Split(',').Any(User.IsInRole)).ToArray()))
+        .Where(g => g.Links.Length > 0).ToArray();
+    // Exact page first; a detail page (e.g. Orders/Details) highlights its section's first link.
+    var links = visible.SelectMany(g => g.Links).Where(l => l.Controller == controller).ToArray();
+    var current = links.Where(l => l.Action == action).Concat(links).Select(l => (l.Controller, l.Action)).FirstOrDefault();
 }
 <!DOCTYPE html>
 <html lang="en">
@@ -34,6 +75,7 @@
     <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" />
     <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
     <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
+    @await RenderSectionAsync("Styles", required: false)
 </head>
 <body class="@(signedIn ? "app" : "guest")">
 @if (signedIn)
@@ -50,82 +92,15 @@
                     </span>
                 </a>
 
-                <nav class="side-nav">
-                    <div class="side-label">Orders</div>
-                    <a class="side-link @(controller == "Orders" && action != "Capture" ? "active" : "")" asp-controller="Orders" asp-action="Index">@Icon("orders") All orders</a>
-                    @if (User.IsInRole("Owner") || User.IsInRole("Moderator"))
+                <nav class="side-nav" aria-label="Main menu">
+                    @foreach (var (group, items) in visible)
                     {
-                        <a class="side-link @Active("Orders", "Capture")" asp-controller="Orders" asp-action="Capture">@Icon("chat") New order from chat</a>
+                        <div class="side-label">@group</div>
+                        @foreach (var l in items)
+                        {
+                            <a class="side-link @(current == (l.Controller, l.Action) ? "active" : "")" asp-controller="@l.Controller" asp-action="@l.Action">@Icon(l.Icon) @l.Text</a>
+                        }
                     }
-
-                    @if (User.IsInRole("Owner") || User.IsInRole("Moderator"))
-                    {
-                        <a class="side-link @Active("Inbox")" asp-controller="Inbox" asp-action="Index">@Icon("chat") Unified inbox</a>
-                        <a class="side-link @Active("Invoices")" asp-controller="Invoices" asp-action="Index">Invoices &amp; pay links</a>
-                    }
-                    @if (User.IsInRole("Owner") || User.IsInRole("Moderator") || User.IsInRole("WarehouseClerk"))
-                    {
-                        <a class="side-link @Active("Couriers")" asp-controller="Couriers" asp-action="Index">Courier routing</a>
-                        <a class="side-link @Active("Tracking")" asp-controller="Tracking" asp-action="Index">Customer tracking</a>
-                    }
-
-                    @if (User.IsInRole("Owner") || User.IsInRole("Moderator"))
-                    {
-                    <div class="side-label">Protection</div>
-                    <a class="side-link @Active("Risk")" asp-controller="Risk" asp-action="Queue">@Icon("shield") Risk queue</a>
-                    <a class="side-link @Active("FraudRegistry")" asp-controller="FraudRegistry" asp-action="Index">@Icon("users") Fraud registry</a>
-                    }
-
-                    <div class="side-label">Money</div>
-                    <a class="side-link @Active("Payments")" asp-controller="Payments" asp-action="Review">@Icon("wallet") Payments</a>
-                    @if (User.IsInRole("Owner"))
-                    {
-                        <a class="side-link @Active("Settlements")" asp-controller="Settlements" asp-action="Index">@Icon("scale") Settlements</a>
-                    }
-                    @if (User.IsInRole("Owner") || User.IsInRole("WarehouseClerk"))
-                    {
-                         <div class="side-label">Catalogue</div>
-                         <a class="side-link @Active("Products")" asp-controller="Products" asp-action="Index">Products &amp; stock</a>
-                    }
-
-                    <div class="side-label">Team</div>
-                    <a class="side-link @Active("Attendance")" asp-controller="Attendance" asp-action="Index">Attendance &amp; shifts</a>
-                    @if (User.IsInRole("Owner"))
-                    {
-                         <a class="side-link @Active("Payroll")" asp-controller="Payroll" asp-action="Index">Payroll</a>
-                         <a class="side-link @Active("Commission")" asp-controller="Commission" asp-action="Index">Commission ledger</a>
-                    }
-                    @if (User.IsInRole("Moderator"))
-                    {
-                         <a class="side-link @Active("Commission", "Mine")" asp-controller="Commission" asp-action="Mine">My commission</a>
-                    }
-                    @if (User.IsInRole("Owner") || User.IsInRole("WarehouseClerk"))
-                    {
-                         <div class="side-label">Returns</div>
-                         <a class="side-link @Active("Returns")" asp-controller="Returns" asp-action="Index">Returns &amp; QC</a>
-                    }
-                    @if (User.IsInRole("Owner"))
-                    {
-                        <a class="side-link @Active("Commission", "Metrics")" asp-controller="Commission" asp-action="Metrics">Moderator metrics</a>
-                        <div class="side-label">Admin</div>
-                        <a class="side-link @Active("Audit")" asp-controller="Audit" asp-action="Index">Audit log</a>
-                        <a class="side-link @Active("Staff")" asp-controller="Staff" asp-action="Index">Staff &amp; roles</a>
-                    }
-                    
-                    @if (User.IsInRole("Owner") || User.IsInRole("Marketer"))
-                    {
-                        <div class="side-label">Marketing</div>
-                        <a class="side-link" asp-controller="Composer" asp-action="Index">Post composer</a>
-                        <a class="side-link" asp-controller="Approvals" asp-action="Index">Post approvals</a>
-                        <a class="side-link" asp-controller="Calendar" asp-action="Index">Marketing calendar</a>
-                        <a class="side-link" asp-controller="Assets" asp-action="Index">Assets &amp; brand kit</a>
-<a class="side-link" asp-controller="Campaigns" asp-action="Index">Campaigns &amp; coupons</a><a class="side-link" asp-controller="Dashboard" asp-action="Index">Realized ROI</a><a class="side-link" asp-controller="Alerts" asp-action="Index">Creative fatigue</a>
-                    }
-                    @if (User.IsInRole("Owner") || User.IsInRole("Moderator") || User.IsInRole("Marketer"))
-                    {
-                        <a class="side-link @Active("Reviews")" asp-controller="Reviews" asp-action="Index">Verified reviews</a>
-                    }
-                    <a class="side-link @Active("Coach")" asp-controller="Coach" asp-action="Index">Business coach</a>
                 </nav>
 
                 <div class="side-user">
@@ -174,6 +149,7 @@ else
 }
     <script src="~/lib/jquery/dist/jquery.min.js"></script>
     <script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
+    <script>document.querySelector(".side-link.active")?.scrollIntoView({ block: "center" });</script>
     @await RenderSectionAsync("Scripts", required: false)
 </body>
 </html>

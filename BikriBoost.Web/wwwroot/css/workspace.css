@@ -1,0 +1,168 @@
+/* Components for pages that use _MarketingLayout, drawn with the theme in site.css.
+   Everything is scoped to .workspace so it cannot change the Bootstrap pages. */
+.workspace {
+  --ink: var(--bb-ink); --muted: var(--bb-muted); --green: var(--bb-brand-dark); --line: var(--bb-line);
+  font-size: .93rem;
+}
+
+/* Bootstrap also has .row; undo its column behaviour without outranking the rules below. */
+:where(.workspace) .row > * { width: auto; max-width: none; flex-shrink: 1; padding: 0; margin-top: 0; }
+.workspace .row { display: flex; align-items: center; gap: .85rem; flex-wrap: wrap; margin: 0; }
+.workspace .row > label { flex: 1; min-width: 130px; margin: .9rem 0 .5rem; }
+
+/* Text */
+.workspace h1 { font-size: 1.5rem; line-height: 1.25; margin: .15rem 0 .35rem; }
+.workspace h2 { font-size: 1.05rem; margin: 0 0 .9rem; }
+.workspace h3 { font-size: .95rem; margin: 0 0 .5rem; }
+.workspace p { margin: .4rem 0 1rem; }
+.workspace .muted, .workspace .help { color: var(--muted); }
+.workspace .help { font-size: .82rem; }
+.workspace .error { color: #b42323; }
+.workspace .error:empty { display: none; }
+.workspace .number { text-align: right; font-variant-numeric: tabular-nums; }
+.workspace .eyebrow { font-size: .7rem; letter-spacing: .08em; font-weight: 700; color: var(--bb-brand-dark); }
+.workspace .page-head { flex-wrap: nowrap; align-items: flex-start; margin-bottom: 1.25rem; }
+.workspace .page-head p { margin: 0; }
+.workspace .section-title { display: flex; justify-content: space-between; align-items: center; margin: 1.75rem 0 .9rem; }
+
+/* Surfaces */
+.workspace .panel {
+  background: var(--bb-card); border: 1px solid var(--line); border-radius: var(--bb-radius); box-shadow: var(--bb-shadow);
+  padding: 1.25rem 1.35rem; margin-bottom: 1.25rem;
+}
+.workspace .grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1.1rem; }
+.workspace .grid.two { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.workspace .grid.four { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.workspace .grid > .panel { margin: 0; }
+.workspace .grid + :is(.split, .grid, .panel) { margin-top: 1.25rem; }
+.workspace .split { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); gap: 1.25rem; }
+.workspace .feature-card { display: flex; flex-direction: column; }
+.workspace .hint { background: var(--bb-brand-soft); border: 1px solid #c4ecda; border-radius: 12px; padding: .7rem 1rem; font-size: .88rem; color: #1e4136; margin: 1rem 0; }
+.workspace .empty { text-align: center; padding: 2rem; color: var(--muted); }
+.workspace .hero { display: flex; justify-content: space-between; color: #fff; border: 0; padding: 1.75rem 2rem; overflow: hidden; background: linear-gradient(160deg, var(--bb-side-1), #0d3a2c); }
+.workspace .hero p { color: #b5d4c7; max-width: 34rem; }
+.workspace .hero .eyebrow { color: #6ee7b7; }
+.workspace .hero-art { font-size: 5rem; line-height: 1; color: #34d399; align-self: center; transform: rotate(-12deg); }
+.workspace .metric { font-size: 1.75rem; font-weight: 800; letter-spacing: -.02em; line-height: 1.2; margin: .3rem 0 .2rem; }
+.workspace .metric-label { font-size: .75rem; text-transform: uppercase; letter-spacing: .07em; font-weight: 700; color: var(--muted); }
+
+/* Buttons and forms */
+.workspace button, .workspace .button, dialog.reveal button {
+  display: inline-block; font-weight: 600; border: 1px solid #d6dfdb; border-radius: 10px; padding: .5rem 1rem;
+  background: #fff; color: var(--bb-ink); cursor: pointer;
+}
+.workspace button:hover, .workspace .button:hover, dialog.reveal button:hover { background: var(--bb-brand-soft); text-decoration: none; }
+.workspace button.primary, .workspace .button.primary, dialog.reveal button.primary {
+  background: var(--bb-brand); border-color: var(--bb-brand); color: #fff; box-shadow: 0 4px 14px rgba(14, 159, 110, .25);
+}
+.workspace button.primary:hover, .workspace .button.primary:hover, dialog.reveal button.primary:hover { background: var(--bb-brand-dark); border-color: var(--bb-brand-dark); }
+.workspace button:disabled { opacity: .6; cursor: default; }
+.workspace form .primary { margin-top: 1rem; }
+.workspace button.text-button { border: 0; padding: .25rem; background: transparent; box-shadow: none; }
+.workspace .actions { display: flex; gap: .6rem; align-items: center; flex-wrap: wrap; }
+.workspace .actions form { margin: 0; }
+.workspace .actions .primary { margin-top: 0; }
+.workspace .actions button { font-size: .82rem; border-radius: 8px; padding: .32rem .7rem; }
+.workspace label { display: block; font-size: .86rem; font-weight: 600; margin: .9rem 0 .5rem; }
+.workspace input:not([type=checkbox], [type=radio]), .workspace select, .workspace textarea, dialog.reveal input {
+  display: block; width: 100%; margin-top: .35rem; padding: .55rem .8rem; background: #fff; color: var(--bb-ink);
+  border: 1px solid #d6dfdb; border-radius: 10px; font-weight: 400;
+}
+.workspace input[type=color] { padding: .25rem; height: 2.6rem; }
+.workspace textarea { min-height: 90px; resize: vertical; line-height: 1.55; }
+.workspace input:focus, .workspace select:focus, .workspace textarea:focus { outline: 0; border-color: #5fd3a8; box-shadow: 0 0 0 .22rem rgba(14, 159, 110, .15); }
+.workspace input[type=checkbox] { accent-color: var(--bb-brand); }
+.workspace .check-card { display: flex; gap: .65rem; align-items: flex-start; border: 1px solid var(--line); border-radius: 10px; padding: .75rem; cursor: pointer; }
+.workspace .check-card:has(input:checked) { border-color: var(--bb-brand); background: var(--bb-brand-soft); }
+.workspace .check-card input { width: auto; margin-top: 3px; }
+.workspace details > summary { cursor: pointer; font-weight: 600; }
+
+/* Tables */
+.workspace .table-wrap { overflow-x: auto; }
+.workspace table { border-collapse: collapse; width: 100%; }
+.workspace th { text-align: left; font-size: .72rem; text-transform: uppercase; letter-spacing: .06em; font-weight: 700; color: var(--muted); background: #f8faf9; }
+.workspace th, .workspace td { padding: .7rem .75rem; border-bottom: 1px solid #edf1ef; vertical-align: middle; }
+.workspace th.number { text-align: right; }
+
+/* Status pills: same colours as the Bootstrap badges in site.css */
+.workspace .tag { display: inline-block; font-size: .74rem; font-weight: 600; border-radius: 999px; padding: .25em .75em; background: #eef1f4; color: #475569; }
+.workspace .tag:is(.PendingApproval, .Pending, .Held, .Open, .StartSmaller) { background: #fff2d6; color: #965d00; }
+.workspace .tag:is(.Published, .Approved, .Pass, .Resolved, .StartNow, .Active, .Delivered, .Paid) { background: #dcf7ea; color: #08734f; }
+.workspace .tag:is(.Fail, .Closed, .Expired, .Revoked, .NeedFirst, .Rejected) { background: #fde4e4; color: #b42323; }
+
+/* Assets, posts and reviews */
+.workspace .asset-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1.1rem; }
+.workspace .asset-grid.compact { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: .75rem; margin-bottom: 1rem; }
+.workspace .asset-card img, .workspace .asset-card .preview { width: 100%; height: 165px; object-fit: contain; background: #f1f5f3; border-radius: 10px; }
+.workspace .asset-card .preview { display: grid; place-items: center; font-size: 2.25rem; }
+.workspace .asset-grid.compact img { height: 110px; }
+.workspace .asset-card.check-card { flex-direction: column; }
+.workspace .asset-card p { font-size: .82rem; }
+.workspace .swatch { width: 26px; height: 26px; border-radius: 50%; display: inline-block; border: 1px solid #ccd6ca; }
+.workspace .review-image { position: relative; display: inline-block; width: 100%; cursor: crosshair; }
+.workspace .review-image img { display: block; width: 100%; height: auto; border-radius: 10px; }
+.workspace .pin { position: absolute; transform: translate(-50%, -50%); width: 28px; height: 28px; padding: 2px; text-align: center; font-size: .8rem; border: 2px solid #fff; border-radius: 50%; background: var(--bb-accent); color: #0b231c; box-shadow: 0 2px 6px #0003; cursor: pointer; }
+.workspace .pin.resolved { background: #a7f3d0; }
+.workspace .post-preview { border: 1px solid var(--line); border-radius: 12px; overflow: hidden; }
+.workspace .post-preview img { width: 100%; display: block; }
+.workspace .post-preview p { padding: .75rem; white-space: pre-wrap; margin: 0; }
+.workspace .timeline { border-left: 2px solid #d5e5de; padding-left: 1.25rem; }
+.workspace .timeline p { font-size: .88rem; }
+
+/* Calendar */
+.workspace .calendar { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); border-left: 1px solid var(--line); border-top: 1px solid var(--line); }
+.workspace .weekday { padding: .5rem; background: #f8faf9; color: var(--muted); text-align: center; font-size: .72rem; font-weight: 700; letter-spacing: .06em; }
+.workspace .day { min-height: 115px; padding: .5rem; font-size: .8rem; color: var(--bb-ink); background: #fff; border: 0 solid var(--line); border-width: 0 1px 1px 0; border-radius: 0; }
+.workspace .day.today { background: var(--bb-brand-soft); font-weight: 700; }
+.workspace .day.outside { opacity: .45; }
+.workspace .calendar-event { display: block; padding: .35rem .45rem; margin-top: .35rem; border-radius: 6px; background: #dcf7ea; color: #08734f; font-size: .74rem; font-weight: 600; cursor: grab; overflow-wrap: anywhere; }
+.workspace .calendar-event.held { background: #fff2d6; color: #965d00; }
+.workspace .calendar-toolbar { display: flex; gap: .75rem; align-items: center; margin-bottom: 1.1rem; }
+.workspace .calendar-toolbar h2 { margin: 0; flex: 1; }
+
+/* Charts and progress */
+.workspace .chart-row { display: grid; grid-template-columns: 120px minmax(0, 1fr) 110px; gap: 1rem; margin: 1rem 0; align-items: center; font-size: .86rem; }
+.workspace .bar-track { background: #edf1ef; border-radius: 6px; height: 24px; }
+.workspace .bar { height: 100%; border-radius: 6px; background: var(--bb-brand); min-width: 0; }
+.workspace .bar.loss { background: var(--bb-accent); }
+.workspace .steps { display: flex; gap: .4rem; margin: 1.1rem 0; }
+.workspace .steps span { flex: 1; text-align: center; font-size: .8rem; font-weight: 600; padding: .6rem .25rem; border-radius: 8px; background: #edf1ef; color: var(--muted); }
+.workspace .steps span.done { background: var(--bb-brand-dark); color: #fff; }
+.workspace .steps span.bad { background: #fde4e4; color: #b42323; }
+
+/* Inbox and coach chat */
+.workspace .inbox { display: grid; grid-template-columns: 280px minmax(0, 1fr) 280px; gap: 1.1rem; align-items: start; }
+.workspace .conversation-list a { display: block; padding: .75rem; border-radius: 10px; border: 1px solid transparent; color: inherit; }
+.workspace .conversation-list a:hover { background: #f4faf7; text-decoration: none; }
+.workspace .conversation-list a.selected { border-color: var(--bb-brand); background: var(--bb-brand-soft); }
+.workspace .conversation-list .unread { float: right; background: var(--bb-brand-dark); color: #fff; border-radius: 999px; padding: 1px 7px; font-size: .74rem; }
+.workspace .thread { display: flex; flex-direction: column; gap: .65rem; max-height: 460px; overflow: auto; padding: 4px; }
+.workspace .bubble { max-width: 78%; padding: .6rem .9rem; border-radius: 14px; background: #edf1ef; white-space: pre-wrap; }
+.workspace .bubble:is(.Outbound, .User) { align-self: flex-end; background: var(--bb-brand-dark); color: #fff; }
+.workspace .bubble small { display: block; opacity: .75; font-size: .72rem; margin-top: .25rem; }
+.workspace .bubble.fallback { border: 1px dashed var(--bb-accent); }
+
+/* Added to <body> by marketing.js, so outside .workspace */
+#toast { display: none; position: fixed; bottom: 26px; right: 26px; z-index: 1080; max-width: 450px; padding: .9rem 1.4rem; border-radius: 12px; background: var(--bb-side-2); color: #fff; }
+dialog.reveal { border: 0; border-radius: var(--bb-radius); padding: 1.5rem; max-width: 560px; width: 90%; box-shadow: 0 20px 60px #0003; }
+dialog.reveal h2 { font-size: 1.05rem; }
+dialog.reveal input { margin: .6rem 0; }
+dialog.reveal button { margin-right: .5rem; }
+dialog.reveal .help { color: var(--bb-muted); font-size: .82rem; }
+
+@media (max-width: 1199.98px) {
+  .workspace .inbox { grid-template-columns: minmax(0, 1fr); }
+  .workspace .grid.four, .workspace .asset-grid, .workspace .asset-grid.compact { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 767.98px) {
+  .workspace .grid, .workspace .grid.two, .workspace .split { grid-template-columns: minmax(0, 1fr); }
+  .workspace .hero-art { display: none; }
+  .workspace .day { min-height: 85px; padding: .25rem; }
+  .workspace .chart-row { grid-template-columns: 80px minmax(0, 1fr) 85px; gap: .5rem; }
+}
+@media print {
+  .sidebar, .topbar, .no-print, .workspace button, .workspace form { display: none !important; }
+  .content { padding: 0; max-width: none; }
+  .workspace .panel { break-inside: avoid; box-shadow: none; }
+  body { background: #fff; }
+}
